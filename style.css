@@ -1039,6 +1039,8 @@ progress {
 		display: block;
 		block-size: 1rem;
 		background-color: currentColor;
+		/* In forced colors, the button’s color, where the page background would hide it */
+		forced-color-adjust: preserve-parent-color;
 		mask: var(--icon) no-repeat center / contain;
 	}
 
@@ -2139,9 +2141,7 @@ tbody td {
 	.pull-request .kind,
 	#filters .applied::before,
 	#narrow .box::before,
-	#empty .tile::before,
-	/* The same list as in the rule that fills these icons, so this rule has its specificity and wins */
-	:is(:is(#summary, #narrow) button, .sheet .cancel)::before {
+	#empty .tile::before {
 		forced-color-adjust: none;
 		background-color: CanvasText;
 	}
