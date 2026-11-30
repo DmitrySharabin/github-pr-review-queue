@@ -97,6 +97,21 @@ function waiting () {
 }
 
 /**
+ * Count the authors GitHub lets be assigned among the collaborators, e.g. while the load runs.
+ * Rows of those it names show at once, sliding the others aside, rather than wait for the load to end, and bars give way to the rows or the card.
+ * When the answer shows no other rows, they stay put
+ * @param {string[]} assignable - Their logins
+ */
+export function showAssignable (assignable) {
+	let bars = waiting();
+	let shown = queue.rows.filter(shows);
+	queue.assignable = assignable;
+	if (bars || queue.rows.some(row => shows(row) !== shown.includes(row))) {
+		showQueue(queue, { animate: true });
+	}
+}
+
+/**
  * Show a queue’s rows, sorted, with the strip above them and the update time, or why there are none.
  * @param {Queue} [next] - The queue to show, or the one on screen again, e.g. for other authors
  * @param {{ animate?: boolean }} [options] - Whether rows move to their new places, e.g. when a load ends

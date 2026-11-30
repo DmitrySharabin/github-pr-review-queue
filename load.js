@@ -33,6 +33,7 @@ import {
 	onScreen,
 	queue,
 	sameQueue,
+	showAssignable,
 	showQueue,
 	showSkeleton,
 } from "./screen.js";
@@ -112,12 +113,12 @@ export async function load () {
 
 		// A token that the sign-in card replaced, e.g. an expired one, found nothing. The new one searches again
 		let stale = await find(view, user, signal, stored ? early : graphql(query(view), signal));
-		let [failed, assignable] = await Promise.all([
+		let [failed] = await Promise.all([
 			fillDetails(stale, queue, signal),
 			findAssignable(queue, signal),
 		]);
 		signal.throwIfAborted();
-		finish(failed, assignable);
+		finish(failed);
 	}
 	catch (error) {
 		// The newer load shows its own outcome
@@ -207,11 +208,10 @@ async function find (view, user, signal, answer) {
 }
 
 /**
- * Ask GitHub which authors of the queue it lets be assigned, so they count among the collaborators.
+ * Ask GitHub which authors of the queue it lets be assigned, and count them among the collaborators on screen.
  * Each load asks again, e.g. after someone lost access. Until it answers, the queue keeps the last answer, stored with it.
  * @param {Queue} queue - The load’s
  * @param {AbortSignal} signal - The load’s
- * @returns {Promise<string[] | undefined>} Their logins, or nothing when GitHub didn’t answer
  */
 async function findAssignable ({ view: { repo, role }, rows }, signal) {
 	// An author’s view lists no authors, and an empty queue has none to ask about
@@ -219,31 +219,33 @@ async function findAssignable ({ view: { repo, role }, rows }, signal) {
 		return;
 	}
 
+	let repository;
 	try {
 		let logins = [...new Set(rows.map(row => row.summary.author))];
-		let { repository } = await graphql(assignability(repo, logins), signal);
-		signal.throwIfAborted();
-
-		// Shown by finish(). Shown sooner, the rows would take their places before finish() slides them there
-		return Object.values(repository).flatMap(({ nodes }) => nodes.map(({ login }) => login));
+		({ repository } = await graphql(assignability(repo, logins), signal));
 	}
 	catch (error) {
 		signal.throwIfAborted();
 		// The last answer, if any, and the roles still tell most collaborators apart
 		console.warn("Couldn’t ask GitHub who can be assigned.", error);
+		return;
 	}
+	signal.throwIfAborted();
+
+	showAssignable(
+		Object.values(repository).flatMap(({ nodes }) => nodes.map(({ login }) => login)),
+	);
 }
 
 /**
  * Show the queue on screen as the load leaves it, with what changed since the last one, and store it.
  * A queue with failed details shows the failure beside Refresh instead, and isn’t stored
  * @param {PromiseRejectedResult} [failed] - The first failure of {@link fillDetails}, if any
- * @param {string[]} [assignable] - What {@link findAssignable} found, if GitHub answered
  */
-function finish (failed, assignable = queue.assignable) {
+function finish (failed) {
 	let { rows, seen: last } = queue;
 	// The user has seen what the search found, even when details failed
-	showQueue({ ...queue, at: Date.now(), seen: summaries(rows), assignable }, { animate: true });
+	showQueue({ ...queue, at: Date.now(), seen: summaries(rows) }, { animate: true });
 
 	// Rows whose details didn’t arrive, e.g. failed or of a deleted PR, show what they had, undimmed.
 	// The next load asks for them again. The loop goes over `rows`, not the table, since rows of authors not picked are off the page

@@ -880,6 +880,41 @@ test("On a first visit, bars stand in for the rows until GitHub says who can be 
 	await expect(page.locator("#empty")).toBeHidden();
 });
 
+test("On a first visit, the rows replace the bars once GitHub says who can be assigned, without waiting for their details", async ({
+	page,
+	github,
+}) => {
+	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
+	assign(github, ["qux"]);
+	github.details = () => new Promise(() => {});
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+
+	await expect(row(page, "B")).toBeVisible();
+});
+
+test("PRs of authors GitHub lets be assigned join the collaborators’ rows once it answers, without waiting for their details", async ({
+	page,
+	github,
+}) => {
+	authored(github);
+	assign(github, ["qux"]);
+	github.details = () => new Promise(() => {});
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+
+	await expect(row(page, "D")).toBeVisible();
+});
+
+test("On a first visit, the card replaces the bars once GitHub lets none of the authors be assigned, without waiting for their details", async ({
+	page,
+	github,
+}) => {
+	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
+	github.details = () => new Promise(() => {});
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+
+	await expect(page.locator("#empty h2")).toHaveText("No matching pull requests");
+});
+
 test("A sort while bars wait for GitHub to say who can be assigned keeps the bars, as the rows aren’t known yet", async ({
 	page,
 	github,
