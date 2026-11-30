@@ -117,9 +117,11 @@ test("Every module the page imports is preloaded, so none waits for the module t
 	page,
 }) => {
 	let requested = new Set();
-	page.on("request", request => {
-		if (request.resourceType() === "script") {
-			requested.add(request.url());
+	// A link left over from a module that is gone asks for it in vain
+	let gone = new Set();
+	page.on("response", response => {
+		if (response.request().resourceType() === "script") {
+			(response.ok() ? requested : gone).add(response.url());
 		}
 	});
 	await open(page);
@@ -129,7 +131,9 @@ test("Every module the page imports is preloaded, so none waits for the module t
 		.evaluateAll(links => links.map(link => link.href));
 	let missing = requested.difference(new Set(preloaded));
 	missing.delete(new URL("/index.js", page.url()).href);
-	expect(missing, "Run `npm run preload`, or preload Madata’s new modules").toEqual(new Set());
+	expect(missing.union(gone), "Run `npm run preload`, or update Madata’s links").toEqual(
+		new Set(),
+	);
 });
 
 test.describe("Without a stored token", () => {
