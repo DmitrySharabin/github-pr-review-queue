@@ -306,6 +306,18 @@ test.describe("Next step", () => {
 		await expect(step(page, "B")).toHaveText("Waiting for a maintainer to merge");
 	});
 
+	test("A step that is a button stays free of an underline under the pointer, as GitHub’s buttons do", async ({
+		page,
+		github,
+	}) => {
+		permit(github, "WRITE");
+		await page.goto("/?repo=foo/bar&role=author");
+
+		await step(page, "A").getByRole("link").hover();
+
+		await expect(step(page, "A").getByRole("link")).toHaveCSS("text-decoration-line", "none");
+	});
+
 	test("Admin access merges, as write access does", async ({ page, github }) => {
 		permit(github, "ADMIN");
 		detail(github, { A: reviewed([review("reviewer", "APPROVED")]) });

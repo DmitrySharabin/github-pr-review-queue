@@ -1999,7 +1999,7 @@ tbody {
 	text-decoration: none;
 
 	/* The user’s reviews fill a row instead */
-	&:not(.history a):hover {
+	&:not(:where(.history a)):hover {
 		text-decoration: underline;
 	}
 }
