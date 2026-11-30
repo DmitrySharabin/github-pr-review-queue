@@ -38,8 +38,9 @@ let draftsForm = document.querySelector("#drafts");
  * @property {number} [at] - When its rows last finished loading, in epoch ms
  * @property {Map<string, Summary>} [seen] - What they showed then, by PR id, for the next load to mark what changed
  * @property {string[]} [assignable] - Its authors GitHub lets be assigned in the repo, which counts them among the collaborators. Unknown until GitHub answers
+ * @property {boolean} [asking] - Whether the load still waits for GitHub to say who can be assigned, e.g. on a revisit whose last load got no answer
  */
-/** @type {Queue | undefined} None while nothing or bars are on screen. Only {@link showQueue} sets it, and {@link showSkeleton} and {@link hideQueue} clear it */
+/** @type {Queue | undefined} None while nothing or the bars of {@link showSkeleton} are on screen. Only {@link showQueue} sets it, and {@link showSkeleton} and {@link hideQueue} clear it */
 export let queue;
 /** Whose PRs show, e.g. `["@collaborators", "foo"]`, see {@link matches}. An author’s PRs are all theirs */
 let authors = [];
@@ -47,7 +48,7 @@ let authors = [];
 let drafts = null;
 
 // Sorts without a view transition, whose snapshot delays the new order by up to 300 ms on 100 rows. When every row moves, the eye follows none of them.
-// Bars wait for the search, which sorts what it finds
+// Bars wait for the search, which sorts what it finds, or for GitHub to say who can be assigned
 table.addEventListener("command", event => {
 	chooseSort(event.source.value);
 	if (queue && !waiting()) {
@@ -82,30 +83,30 @@ function shows (row) {
 
 /**
  * Whether bars stand in for the rows, as none shows yet, but GitHub may still name collaborators among their authors.
- * Until it answers, the role alone tells, e.g. on a first visit with “All collaborators” picked, so none shown isn’t none to show.
- * After the load, e.g. with a failed answer, none shown is the card’s
+ * Until it answers, the role alone tells, e.g. with “All collaborators” picked and no answer stored, so none shown isn’t none to show.
+ * Hidden drafts stay hidden whatever it answers
  */
 function waiting () {
-	let { rows, assignable, at } = queue;
+	let { rows, assignable, asking } = queue;
 	return (
 		authors.includes(collaborators) &&
+		asking &&
 		!assignable &&
-		!at &&
-		rows.length > 0 &&
-		!rows.some(shows)
+		!rows.some(shows) &&
+		rows.some(row => !hidden(row))
 	);
 }
 
 /**
  * Count the authors GitHub lets be assigned among the collaborators, e.g. while the load runs.
  * Rows of those it names show at once, sliding the others aside, rather than wait for the load to end, and bars give way to the rows or the card.
- * When the answer shows no other rows, they stay put
- * @param {string[]} assignable - Their logins
+ * When the answer shows no other rows, they stay put. With no answer, e.g. after a failure, the last one and the roles tell
+ * @param {string[]} [assignable] - Their logins, if GitHub answered
  */
-export function showAssignable (assignable) {
+export function showAssignable (assignable = queue.assignable) {
 	let bars = waiting();
 	let shown = queue.rows.filter(shows);
-	queue.assignable = assignable;
+	Object.assign(queue, { assignable, asking: false });
 	if (bars || queue.rows.some(row => shows(row) !== shown.includes(row))) {
 		showQueue(queue, { animate: true });
 	}
@@ -136,9 +137,11 @@ export function showQueue (next = queue, { animate } = {}) {
 	).length;
 	showRole(role);
 	let bars = waiting();
-	sort(rows, { animate, shows });
 	if (bars) {
 		showBars();
+	}
+	else {
+		sort(rows, { animate, shows });
 	}
 	showUpdated(at);
 	showSummary(queue.view, user);
@@ -170,7 +173,7 @@ export function showQueue (next = queue, { animate } = {}) {
 	// An author’s view counts no lines
 	displayButton.hidden =
 		role === "author" || (rows.length === 0 && !displayForm.matches(":popover-open"));
-	showDraftsToggle(queue.view, draftCount);
+	showDraftsToggle(queue.view, bars ? undefined : draftCount);
 	// Nothing to hide when the search found nothing
 	if (rows.length === 0) {
 		draftsForm.hidden = true;

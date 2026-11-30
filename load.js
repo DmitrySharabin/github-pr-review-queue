@@ -203,7 +203,7 @@ async function find (view, user, signal, answer) {
 	});
 	// What the last finished load showed, and when, holds only for its own view, e.g. not after a role switch
 	let { at, seen } = onScreen(view) ? queue : {};
-	showQueue({ view, user, rows, at, seen, assignable });
+	showQueue({ view, user, rows, at, seen, assignable, asking: true });
 	return stale;
 }
 
@@ -219,22 +219,22 @@ async function findAssignable ({ view: { repo, role }, rows }, signal) {
 		return;
 	}
 
-	let repository;
+	let assignable;
 	try {
 		let logins = [...new Set(rows.map(row => row.summary.author))];
-		({ repository } = await graphql(assignability(repo, logins), signal));
+		let { repository } = await graphql(assignability(repo, logins), signal);
+		assignable = Object.values(repository).flatMap(({ nodes }) =>
+			nodes.map(({ login }) => login));
 	}
 	catch (error) {
 		signal.throwIfAborted();
 		// The last answer, if any, and the roles still tell most collaborators apart
 		console.warn("Couldn’t ask GitHub who can be assigned.", error);
-		return;
 	}
 	signal.throwIfAborted();
 
-	showAssignable(
-		Object.values(repository).flatMap(({ nodes }) => nodes.map(({ login }) => login)),
-	);
+	// Shown at once, e.g. in place of bars, rather than after the details. finish() then slides the rows to their places
+	showAssignable(assignable);
 }
 
 /**

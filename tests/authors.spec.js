@@ -6,6 +6,7 @@ import {
 	filterBy,
 	label,
 	loaded,
+	none,
 	open,
 	refresh,
 	row,
@@ -22,6 +23,13 @@ const authors = {
 	F: ["quux", "FIRST_TIME_CONTRIBUTOR"],
 };
 
+/** Authors of PRs A–C, none of them a collaborator by role, so only GitHub’s answer of who can be assigned can show their PRs */
+const outsiders = {
+	A: ["foo", "CONTRIBUTOR"],
+	B: ["qux", "CONTRIBUTOR"],
+	C: ["qux", "NONE"],
+};
+
 /** Give the PRs their {@link authors}, or other ones, e.g. `{ F: ["newcomer", "CONTRIBUTOR"] }`. */
 function authored (github, changes = {}) {
 	github.search = answer => {
@@ -31,6 +39,16 @@ function authored (github, changes = {}) {
 			pr.authorAssociation = association;
 		}
 	};
+}
+
+/** Hold GitHub’s answer of who can be assigned. The promise settles once the page asks, e.g. when the search’s rows are there. */
+function holdAssignable (github) {
+	let { promise, resolve } = Promise.withResolvers();
+	github.assignable = () => {
+		resolve();
+		return new Promise(() => {});
+	};
+	return promise;
 }
 
 /** Give PR D, by qux, the label `bug`, as well as the {@link authors}. */
@@ -861,38 +879,50 @@ test("Another pattern keeps the authors GitHub let be assigned in the repo until
 	await loaded(page);
 });
 
-test("On a first visit, bars stand in for the rows until GitHub says who can be assigned, as any author may count among the collaborators", async ({
+test("Bars stand in for the rows until GitHub says who can be assigned, as any author may count among the collaborators", async ({
 	page,
 	github,
 }) => {
-	// No role marks a collaborator, so the rows wait for GitHub’s answer
-	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
-	let asked = Promise.withResolvers();
-	github.assignable = () => {
-		asked.resolve();
-		return new Promise(() => {});
-	};
+	authored(github, outsiders);
+	let asked = holdAssignable(github);
 	await page.goto("/?repo=foo/bar&authors=%40collaborators");
-	// Asked once the search’s rows are there
-	await asked.promise;
+	await asked;
 
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
+	// Nothing says there are none, neither the card, nor the count, nor the status a screen reader hears
 	await expect(page.locator("#empty")).toBeHidden();
+	await expect(page.locator("#summary .count")).toHaveText("");
+	await expect(page.locator("#status")).toHaveText(/^Loading/);
 });
 
-test("On a first visit, the rows replace the bars once GitHub says who can be assigned, without waiting for their details", async ({
+test("A revisit after a load that got no answer of who can be assigned shows bars, not the card the last load ended with", async ({
 	page,
 	github,
 }) => {
-	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
-	assign(github, ["qux"]);
-	github.details = () => new Promise(() => {});
-	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+	// The search finds no PRs, so the page asks nothing
+	github.search = none;
+	await open(page, "/?repo=foo/bar&authors=%40collaborators");
 
-	await expect(row(page, "B")).toBeVisible();
+	authored(github, outsiders);
+	let asked = holdAssignable(github);
+	await page.reload();
+	await asked;
+
+	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
 });
 
-test("PRs of authors GitHub lets be assigned join the collaborators’ rows once it answers, without waiting for their details", async ({
+test("The rows of collaborators by role show at once, without waiting for GitHub to say who else can be assigned", async ({
+	page,
+	github,
+}) => {
+	authored(github);
+	holdAssignable(github);
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+
+	await expect(row(page, "A")).toBeVisible();
+});
+
+test("PRs of authors GitHub lets be assigned join the collaborators’ rows once it answers, without waiting for the PRs’ details", async ({
 	page,
 	github,
 }) => {
@@ -904,44 +934,59 @@ test("PRs of authors GitHub lets be assigned join the collaborators’ rows once
 	await expect(row(page, "D")).toBeVisible();
 });
 
-test("On a first visit, the card replaces the bars once GitHub lets none of the authors be assigned, without waiting for their details", async ({
+test("The card replaces the bars once GitHub lets none of the authors be assigned, without waiting for the PRs’ details", async ({
 	page,
 	github,
 }) => {
-	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
+	authored(github, outsiders);
 	github.details = () => new Promise(() => {});
 	await page.goto("/?repo=foo/bar&authors=%40collaborators");
 
 	await expect(page.locator("#empty h2")).toHaveText("No matching pull requests");
 });
 
+test("A failed question of who can be assigned shows the card at once, as no answer will come, rather than bars until the PRs’ details arrive", async ({
+	page,
+	github,
+}) => {
+	authored(github, outsiders);
+	github.assignable = () => 500;
+	github.details = () => new Promise(() => {});
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+
+	await expect(page.locator("#empty h2")).toHaveText("No matching pull requests");
+});
+
+test("Hidden drafts show the card at once, as no answer of who can be assigned shows them", async ({
+	page,
+	github,
+}) => {
+	authored(github);
+	let search = github.search;
+	github.search = answer => {
+		search(answer);
+		for (let pr of answer.data.search.nodes) {
+			pr.isDraft = true;
+		}
+	};
+	holdAssignable(github);
+	await page.goto("/?repo=foo/bar&authors=%40collaborators&drafts=hide");
+
+	await expect(page.locator("#empty h2")).toHaveText("Nothing ready for review");
+});
+
 test("A sort while bars wait for GitHub to say who can be assigned keeps the bars, as the rows aren’t known yet", async ({
 	page,
 	github,
 }) => {
-	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
-	let asked = Promise.withResolvers();
-	github.assignable = () => {
-		asked.resolve();
-		return new Promise(() => {});
-	};
+	authored(github, outsiders);
+	let asked = holdAssignable(github);
 	await page.goto("/?repo=foo/bar&authors=%40collaborators");
-	await asked.promise;
+	await asked;
 
 	await page.getByRole("button", { name: "Changes", exact: true }).click();
 
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
-});
-
-test("On a first visit, a failed question of who can be assigned ends with the card, not with bars", async ({
-	page,
-	github,
-}) => {
-	authored(github, { A: ["foo", "CONTRIBUTOR"], B: ["qux", "CONTRIBUTOR"], C: ["qux", "NONE"] });
-	github.assignable = () => 500;
-	await open(page, "/?repo=foo/bar&authors=%40collaborators");
-
-	await expect(page.locator("#empty h2")).toHaveText("No matching pull requests");
 });
 
 test("The Author list puts authors GitHub lets be assigned among the collaborators", async ({
