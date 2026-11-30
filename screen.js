@@ -217,6 +217,11 @@ function showRole (role) {
 
 	table.classList.toggle("author", author);
 	showSort(role);
+
+	// The menus change the reviewer view, so one left open, e.g. over a step back, would apply to the author view
+	if (author) {
+		dismissMenus();
+	}
 }
 
 /** Say why the queue is empty, e.g. “Nothing to review”, in the card and in the status, which a screen reader hears. */

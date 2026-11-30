@@ -186,7 +186,7 @@ function showView ({ onlyPicks } = {}) {
 	let view = viewOf(params);
 	let { role, filter, exclude } = view;
 	pick({
-		authors: role === "author" ? [] : (params.get("authors")?.split(",").filter(Boolean) ?? []),
+		authors: params.get("authors")?.split(",").filter(Boolean) ?? [],
 		drafts: params.get("drafts"),
 	});
 

@@ -730,6 +730,28 @@ test("A step back while the list is open keeps the authors checked in it", async
 	await expect(pick(page, "qux")).toBeChecked();
 });
 
+test("A step back to the author view closes the open list without applying it, since the author view has no authors", async ({
+	page,
+	github,
+}) => {
+	authored(github);
+	await open(page, "/?repo=foo/bar&role=author");
+	await page.getByRole("link", { name: "Reviewer", exact: true }).click();
+	await loaded(page);
+	await unfold(page);
+
+	await page.getByRole("button", { name: "Author" }).click();
+	await pick(page, "qux").check();
+	await page.goBack();
+	await expect(page).toHaveURL(/role=author/);
+	await loaded(page);
+	await expect(page.locator("#authors")).toBeHidden();
+	// Not the title, which links to the start page
+	await page.locator("body").click({ position: { x: 2, y: 2 } });
+
+	await expect(page).not.toHaveURL(/authors=|user=/);
+});
+
 test("A step back to other authors while their view loads after a failed load searches once", async ({
 	page,
 	github,
