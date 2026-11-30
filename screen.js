@@ -159,8 +159,7 @@ export function showQueue (next = queue, { animate } = {}) {
 	// The list counts the PRs it can show, so a hidden draft isn’t among them
 	let author = showAuthors({ ...queue, rows: ready }, authors, rows.filter(hidden));
 	relink(rows);
-	// Under bars, the list can’t yet tell who the collaborators are
-	authorButton.disabled = bars;
+	authorButton.disabled = false;
 	// Open, a menu stays by its button, e.g. while a refresh that empties the queue ends
 	authorButton.hidden =
 		role === "author" ||

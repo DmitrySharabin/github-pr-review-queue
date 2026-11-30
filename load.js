@@ -127,14 +127,14 @@ export async function load () {
 			return;
 		}
 
+		// A failed load, e.g. a failed search, gets no answer of who can be assigned, so bars that stood in for the rows give way first.
+		// fail() then shows the failure over them
+		if (queue) {
+			showAssignable();
+		}
 		fail(view, error);
 	}
 
-	// A load that ends without GitHub’s answer of who can be assigned, e.g. with a failed search, no longer waits for it.
-	// Bars that stood in for the rows give way to the card
-	if (queue) {
-		showAssignable();
-	}
 	loading = undefined;
 	showLoaded();
 }

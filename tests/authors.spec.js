@@ -6,7 +6,6 @@ import {
 	filterBy,
 	label,
 	loaded,
-	none,
 	open,
 	refresh,
 	row,
@@ -939,7 +938,45 @@ test("A failed search ends the bars, as no answer of who can be assigned will co
 	await page.reload();
 	await loaded(page);
 
-	await expect(page.locator("#queue tr.skeleton")).toHaveCount(0);
+	await expect(page.locator("#empty")).toBeVisible();
+});
+
+test("A repo GitHub can’t find on a revisit under bars shows the form that fixes it, not the card", async ({
+	page,
+	github,
+}) => {
+	authored(github, outsiders);
+	github.assignable = () => 500;
+	await open(page, "/?repo=foo/bar&authors=%40collaborators");
+
+	github.search = answer => {
+		answer.errors = [{ message: "Could not resolve to a Repository with the name 'foo/bar'." }];
+	};
+	await page.reload();
+
+	await expect(page.locator("#repo-form .notice")).toBeVisible();
+});
+
+test("A press of Hide drafts that brings bars keeps the focus on the toggle", async ({
+	page,
+	github,
+}) => {
+	// A, a draft by the owner, is the only row shown, so hiding it leaves bars until GitHub says who can be assigned
+	authored(github, { ...outsiders, A: ["foo", "OWNER"] });
+	let search = github.search;
+	github.search = answer => {
+		search(answer);
+		answer.data.search.nodes[0].isDraft = true;
+	};
+	let asked = holdAssignable(github);
+	await page.goto("/?repo=foo/bar&authors=%40collaborators&drafts=show");
+	await asked;
+	await unfold(page);
+
+	await page.locator("#drafts-button").click();
+	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
+
+	await expect(page.locator("#drafts-button")).toBeFocused();
 });
 
 test("The rows of collaborators by role show at once, without waiting for GitHub to say who else can be assigned", async ({

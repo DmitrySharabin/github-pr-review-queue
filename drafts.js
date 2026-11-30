@@ -29,10 +29,9 @@ export function showDrafts (hides, count) {
 	// A button that does nothing is neither pressed nor not pressed
 	button.ariaPressed = none ? null : `${hides}`;
 	button.value = hides ? "show" : "hide";
-	// Under bars, the count is unknown, so a press couldn’t say what it hides. The Author button waits too
-	button.disabled = count === undefined;
-	// aria-disabled, unlike disabled, keeps the focus on a toggle that loses its last draft, e.g. on a step back
-	button.ariaDisabled = none ? "true" : null;
+	// Under bars, the count is unknown, so a press couldn’t say what it hides.
+	// aria-disabled, unlike disabled, keeps the focus on the toggle, e.g. when it loses its last draft on a step back, or when its press brings bars
+	button.ariaDisabled = none || count === undefined ? "true" : null;
 	let hidden = hides ? count : 0;
 	badge.textContent = hidden || "";
 	badge.hidden = !hidden;

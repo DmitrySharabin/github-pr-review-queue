@@ -1403,8 +1403,8 @@ progress {
 	min-inline-size: 0;
 }
 
-/* While bars stand in for the rows, there are no authors to list, and a press of the toggle would wait for them */
-:is(#author-button, #drafts-button):disabled {
+/* While bars stand in for the rows, there are no authors to list */
+#author-button:disabled {
 	color: var(--muted);
 	cursor: progress;
 }
