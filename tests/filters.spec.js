@@ -561,6 +561,24 @@ test("A load that fails closes an open Display without applying it, so a click o
 	await expect(page).not.toHaveURL(/exclude/);
 });
 
+test("A step back to the author view closes the open Display without applying it, since the author view has no Display", async ({
+	page,
+}) => {
+	await open(page, "/?repo=foo/bar&role=author");
+	await page.getByRole("link", { name: "Reviewer", exact: true }).click();
+	await loaded(page);
+	await unfold(page);
+
+	await display(page).click();
+	await pattern(page).fill("test");
+	await page.goBack();
+	await expect(page).toHaveURL(/role=author/);
+	await loaded(page);
+
+	// Closed with no submit, as Esc closes it. A Display left open would apply its pattern at the next click outside
+	await expect(page.locator("#display")).toBeHidden();
+});
+
 test("The author list open while a refresh empties the queue stays by its button", async ({
 	page,
 	github,

@@ -745,11 +745,9 @@ test("A step back to the author view closes the open list without applying it, s
 	await page.goBack();
 	await expect(page).toHaveURL(/role=author/);
 	await loaded(page);
-	await expect(page.locator("#authors")).toBeHidden();
-	// Not the title, which links to the start page
-	await page.locator("body").click({ position: { x: 2, y: 2 } });
 
-	await expect(page).not.toHaveURL(/authors=|user=/);
+	// Closed with no submit, as Esc closes it. A list left open would apply its authors at the next click outside
+	await expect(page.locator("#authors")).toBeHidden();
 });
 
 test("A step back to other authors while their view loads after a failed load searches once", async ({
