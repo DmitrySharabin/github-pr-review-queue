@@ -895,20 +895,51 @@ test("Bars stand in for the rows until GitHub says who can be assigned, as any a
 	await expect(page.locator("#status")).toHaveText(/^Loading/);
 });
 
-test("A revisit after a load that got no answer of who can be assigned shows bars, not the card the last load ended with", async ({
+test("Bars that replace the card, e.g. after a pick while GitHub hasn’t said who can be assigned, say the load still runs", async ({
 	page,
 	github,
 }) => {
-	// The search finds no PRs, so the page asks nothing
-	github.search = none;
-	await open(page, "/?repo=foo/bar&authors=%40collaborators");
-
 	authored(github, outsiders);
 	let asked = holdAssignable(github);
-	await page.reload();
+	await page.goto("/?repo=foo/bar&authors=nobody");
 	await asked;
+	await expect(page.locator("#empty")).toBeVisible();
+
+	await page.evaluate(
+		() => navigation.navigate("?repo=foo/bar&authors=%40collaborators").finished,
+	);
+
+	await expect(page.locator("#status")).toHaveText(/^Loading/);
+});
+
+test("A revisit to a queue stored with no answer of who can be assigned shows bars, not the card the last load ended with", async ({
+	page,
+	github,
+}) => {
+	authored(github, outsiders);
+	github.assignable = () => 500;
+	await open(page, "/?repo=foo/bar&authors=%40collaborators");
+
+	github.search = () => new Promise(() => {});
+	await page.reload();
 
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
+	await expect(page.locator("#empty")).toBeHidden();
+});
+
+test("A failed search ends the bars, as no answer of who can be assigned will come", async ({
+	page,
+	github,
+}) => {
+	authored(github, outsiders);
+	github.assignable = () => 500;
+	await open(page, "/?repo=foo/bar&authors=%40collaborators");
+
+	github.search = () => 500;
+	await page.reload();
+	await loaded(page);
+
+	await expect(page.locator("#queue tr.skeleton")).toHaveCount(0);
 });
 
 test("The rows of collaborators by role show at once, without waiting for GitHub to say who else can be assigned", async ({

@@ -10,7 +10,7 @@ import { chooseSort, showSort, sort } from "./sort.js";
 import { collaborators, matches, showAuthors } from "./authors.js";
 import { dismissMenus, passFocus } from "./menu.js";
 import { href, viewKey } from "./view.js";
-import { showDelta, showUpdated } from "./status.js";
+import { loadingText, showDelta, showUpdated } from "./status.js";
 import { clearCounts, showCounts, showSummary } from "./strip.js";
 import { showApplied } from "./filters.js";
 import { showDrafts } from "./drafts.js";
@@ -38,7 +38,7 @@ let draftsForm = document.querySelector("#drafts");
  * @property {number} [at] - When its rows last finished loading, in epoch ms
  * @property {Map<string, Summary>} [seen] - What they showed then, by PR id, for the next load to mark what changed
  * @property {string[]} [assignable] - Its authors GitHub lets be assigned in the repo, which counts them among the collaborators. Unknown until GitHub answers
- * @property {boolean} [asking] - Whether the load still waits for GitHub to say who can be assigned, e.g. on a revisit whose last load got no answer
+ * @property {boolean} [asking] - Whether the load still waits for GitHub to say who can be assigned. Until then, a queue with no `assignable` can’t tell who isn’t a collaborator
  */
 /** @type {Queue | undefined} None while nothing or the bars of {@link showSkeleton} are on screen. Only {@link showQueue} sets it, and {@link showSkeleton} and {@link hideQueue} clear it */
 export let queue;
@@ -83,7 +83,7 @@ function shows (row) {
 
 /**
  * Whether bars stand in for the rows, as none shows yet, but GitHub may still name collaborators among their authors.
- * Until it answers, the role alone tells, e.g. with “All collaborators” picked and no answer stored, so none shown isn’t none to show.
+ * Until it answers, the role alone tells, e.g. with “All collaborators” picked and no earlier answer on the queue, so none shown isn’t none to show.
  * Hidden drafts stay hidden whatever it answers
  */
 function waiting () {
@@ -152,13 +152,15 @@ export function showQueue (next = queue, { animate } = {}) {
 		showCounts(queue, shownRows, authors.length > 0 || hiddenDrafts > 0);
 	}
 
-	table.parentElement.hidden = shownRows.length === 0 && !bars;
-	empty.hidden = shownRows.length > 0 || bars;
+	let none = shownRows.length === 0 && !bars;
+	table.parentElement.hidden = none;
+	empty.hidden = !none;
 	repoForm.hidden = true;
 	// The list counts the PRs it can show, so a hidden draft isn’t among them
 	let author = showAuthors({ ...queue, rows: ready }, authors, rows.filter(hidden));
 	relink(rows);
-	authorButton.disabled = false;
+	// Under bars, the list can’t yet tell who the collaborators are
+	authorButton.disabled = bars;
 	// Open, a menu stays by its button, e.g. while a refresh that empties the queue ends
 	authorButton.hidden =
 		role === "author" ||
@@ -178,9 +180,12 @@ export function showQueue (next = queue, { animate } = {}) {
 	if (rows.length === 0) {
 		draftsForm.hidden = true;
 	}
-	// The status names the progress bar, so it says “Loading” until there is nothing left to load
-	if (shownRows.length === 0 && !bars) {
+	// The status names the progress bar, so it says “Loading” until there is nothing left to load, e.g. under bars after the card
+	if (none) {
 		showEmpty();
+	}
+	else if (bars && status.textContent !== loadingText) {
+		status.textContent = loadingText;
 	}
 	status.hidden = shownRows.length > 0;
 	// A value shows only while its control does, e.g. no Exclude in the author view

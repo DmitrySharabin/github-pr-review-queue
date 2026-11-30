@@ -68,8 +68,9 @@ export async function load () {
 	if (!refreshing) {
 		// NOTE: A stored queue brings its own answer of who GitHub lets be assigned, which may be older than the one on screen
 		let next = narrowed(view) ?? restore(view, queue?.rows);
+		// Its load asks GitHub again who can be assigned
 		if (next) {
-			showQueue(next);
+			showQueue({ ...next, asking: true });
 		}
 	}
 
@@ -129,6 +130,11 @@ export async function load () {
 		fail(view, error);
 	}
 
+	// A load that ends without GitHub’s answer of who can be assigned, e.g. with a failed search, no longer waits for it.
+	// Bars that stood in for the rows give way to the card
+	if (queue) {
+		showAssignable();
+	}
 	loading = undefined;
 	showLoaded();
 }

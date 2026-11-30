@@ -25,6 +25,9 @@ for (let button of document.querySelectorAll(":is(.notice, #failure) > button"))
  * @param {{ comparing?: boolean }} [options] - Whether the load compares with the rows on screen.
  * A screen reader then hears that a refresh started and how it ended, e.g. “Updated at 5:44 PM, No changes”, even within one minute
  */
+/** What the status says while a load runs, e.g. under bars */
+export const loadingText = "Loading pull requests…";
+
 export function showLoading ({ comparing } = {}) {
 	if (comparing) {
 		changes.textContent = "Refreshing…";
@@ -33,7 +36,7 @@ export function showLoading ({ comparing } = {}) {
 	refresh.ariaDisabled = "true";
 	delta.classList.add("stale");
 	failure.classList.add("stale");
-	status.textContent = "Loading pull requests…";
+	status.textContent = loadingText;
 	// Indeterminate until the search tells how many PRs need details
 	progress.removeAttribute("value");
 	progress.ariaValueText = null;
