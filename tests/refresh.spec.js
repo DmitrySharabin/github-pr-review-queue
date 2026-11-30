@@ -280,6 +280,37 @@ test("A merge of the base branch after a re-request doesn’t mark “No changes
 	await expect(page.locator("#queue tbody mark:not([hidden])")).toHaveCount(0);
 });
 
+test("A dismissed review of the user’s doesn’t mark the count of iterations, since a past review is not new since the last one", async ({
+	page,
+	github,
+}) => {
+	let request = {
+		createdAt: "2026-11-02T12:00:00Z",
+		requestedReviewer: { login: "DmitrySharabin" },
+	};
+	let review = state => ({
+		state,
+		url: "https://github.com/foo/bar/pull/1#review",
+		submittedAt: "2026-11-01T12:00:00Z",
+		author: { login: "DmitrySharabin" },
+		commit: { oid: "L" },
+	});
+	let answer = state => ({
+		timelineItems: { nodes: [request] },
+		reviewRequests: { nodes: [{ requestedReviewer: { login: "DmitrySharabin" } }] },
+		reviews: { nodes: [review(state)] },
+	});
+	detail(github, { A: answer("APPROVED") });
+	await open(page);
+
+	github.search = changeA;
+	detail(github, { A: answer("DISMISSED") });
+	await refresh(page);
+	await loaded(page);
+
+	await expect(page.locator("#queue tbody mark:not([hidden])")).toHaveCount(0);
+});
+
 test("A refresh keeps showing the labels the user showed", async ({ page, github }) => {
 	label(github, { A: [..."1234567"].map(n => `label ${n}`) });
 	await open(page);

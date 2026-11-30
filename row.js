@@ -184,6 +184,7 @@ export function unmark (tr) {
  * Whether two cells show the same thing. A time compares by its date alone, since its text, tooltip and class change as time passes,
  * e.g. “5 min. ago”, or “· 1,036 days” in the tooltip.
  * Labels compare all of them, shown or not, since the user may have shown them after the last load.
+ * The user’s past reviews in a count don’t compare, since a change in them, e.g. a dismissed approval, is not new since the last review.
  * A cell that was empty, e.g. of a PR whose details failed, showed nothing to change from. Avatars alone are not empty.
  */
 function same (cell, other) {
@@ -195,6 +196,7 @@ function same (cell, other) {
 		let clone = element.cloneNode(true);
 		// The reason for “No changes” alone changes nothing on screen, e.g. a merge of the base branch after a re-request
 		clone.removeAttribute("title");
+		clone.querySelector(".history")?.remove();
 		for (let time of clone.querySelectorAll("time")) {
 			time.replaceWith(time.dateTime);
 		}
