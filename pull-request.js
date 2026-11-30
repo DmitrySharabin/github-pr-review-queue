@@ -264,12 +264,13 @@ export function query ({ repo, user, role, filter }) {
 	let [owner, name] = repo.split("/");
 
 	// The search finds nothing for a repo or a user that does not exist. `repository` and `user` fail with an error instead.
-	// `repository` also tells what the signed-in user may do in it, see turn()
+	// `repository` also tells what the signed-in user may do in it, see turn().
+	// A view of no user searches for `@me`, the token’s user, so it needn’t wait for the sign-in to know who that is
 	// NOTE: Gets only the first 100 PRs and their first 100 labels. Drafts the page hides take some of the 100
 	return `query {
 	repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { viewerPermission }
-	user(login: ${JSON.stringify(user)}) { id }
-	search(type: ISSUE, first: ${searchLimit}, query: ${JSON.stringify(search({ repo, user, role, filter }))}) {
+	${user ? `user(login: ${JSON.stringify(user)}) { id }` : ""}
+	search(type: ISSUE, first: ${searchLimit}, query: ${JSON.stringify(search({ repo, user: user || "@me", role, filter }))}) {
 		nodes {
 			... on PullRequest {
 				id number title url createdAt updatedAt headRefOid isDraft authorAssociation

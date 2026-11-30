@@ -90,20 +90,16 @@ export async function load () {
 		showSkeleton(view);
 	}
 
-	// A stored token goes with each request at once, so the search needn’t wait for the sign-in to check it.
-	// It needs to know whose queue it is, e.g. from the URL or the stored queue.
-	// A search that fails, e.g. with an expired token, runs again after the sign-in
-	let guess = view.user || (sameQueue(view) ? queue.user : undefined);
-	let early;
-	if (guess && github.isAuthenticated()) {
-		early = {
-			user: guess,
-			answer: graphql(query({ ...view, user: guess }), signal).catch(() => {}),
-		};
-	}
+	// A stored token goes with each request at once, so the search needn’t wait for the sign-in to check it
+	let early = github.isAuthenticated() ? graphql(query(view), signal) : undefined;
+	// The sign-in may fail first, e.g. offline, and the load says why
+	early?.catch(() => {});
 
 	try {
-		await login(view.repo, signal);
+		// A token that the sign-in rejected, e.g. expired, searched for nothing. The new one searches again
+		if (!(await login(view.repo, signal))) {
+			early = undefined;
+		}
 		signal.throwIfAborted();
 		controls.inert = false;
 
@@ -168,19 +164,17 @@ function narrowed (view) {
  * @param {View} view
  * @param {string} user - The view’s, or the signed-in user when it names none
  * @param {AbortSignal} signal - The load’s
- * @param {{ user: string, answer: Promise<object | undefined> }} [early] - The search started before the sign-in ended, for whoever the view guessed, if any
+ * @param {Promise<object>} [answer] - The search’s, if it started before the sign-in ended
  * @returns {Promise<Row[]>} The rows whose details to load
  */
-async function find (view, user, signal, early) {
+async function find (view, user, signal, answer = graphql(query(view), signal)) {
 	let { role } = view;
 	// Rows of another queue, e.g. before a role switch, stay on screen until the search replaces them, but don’t update
 	let kept = countsAs(view) ? queue.rows : [];
 	// Who GitHub let be assigned in the repo stays until it answers again, e.g. under another pattern
 	let assignable = sameQueue(view) ? queue.assignable : undefined;
 
-	// The early search counts if it found this user’s queue, e.g. not when someone else signed in since the queue was stored
-	let answer = early && isLogin(early.user, user) && (await early.answer);
-	let { repository, search: found } = answer || (await graphql(query({ ...view, user }), signal));
+	let { repository, search: found } = await answer;
 	signal.throwIfAborted();
 
 	let previous = new Map(kept.map(row => [row.pr.id, row]));
@@ -304,9 +298,15 @@ function fail (view, error) {
 	}
 }
 
+/**
+ * Sign in with the stored token, or with the sign-in card when there is none.
+ * @param {string} repo
+ * @param {AbortSignal} signal - The load’s
+ * @returns {Promise<boolean>} Whether the stored token signed in
+ */
 async function login (repo, signal) {
 	if (await signedIn(signal)) {
-		return;
+		return true;
 	}
 
 	// No stored token. The sign-in popup needs a click, or the browser blocks it.
@@ -324,4 +324,5 @@ async function login (repo, signal) {
 	await new Promise(resolve => github.addEventListener("mv-login", resolve, { once: true }));
 	signIn.hidden = true;
 	showLoading();
+	return false;
 }

@@ -87,12 +87,9 @@ test("With a stored token, bars stand in for the rows while the sign-in runs, so
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
 });
 
-test("With a stored token, the search doesn’t wait for the sign-in when the URL names the user", async ({
-	page,
-	github,
-}) => {
+test("With a stored token, the search doesn’t wait for the sign-in", async ({ page, github }) => {
 	github.user = () => new Promise(() => {});
-	await page.goto("/?repo=foo/bar&user=other-user");
+	await page.goto("/?repo=foo/bar");
 
 	await expect.poll(() => github.searches).toBe(1);
 });
@@ -101,7 +98,17 @@ test("The search that starts before the sign-in ends isn’t sent again after it
 	page,
 	github,
 }) => {
-	await open(page, "/?repo=foo/bar&user=other-user");
+	await open(page);
+
+	expect(github.searches).toBe(1);
+});
+
+test("A search that fails isn’t sent again, so a GitHub that limits requests gets no more of them", async ({
+	page,
+	github,
+}) => {
+	github.search = () => 403;
+	await open(page);
 
 	expect(github.searches).toBe(1);
 });
@@ -166,6 +173,20 @@ test("A stored token that GitHub rejects, e.g. expired, shows the sign-in card",
 	await page.goto("/?repo=foo/bar");
 
 	await expect(page.locator("#sign-in")).toBeVisible();
+});
+
+test("After a stored token that GitHub rejects, the new token searches again, as the old one found nothing", async ({
+	page,
+	github,
+}) => {
+	let rejected = 0;
+	github.user = () => (rejected++ === 0 ? 401 : undefined);
+	github.search = () => (github.searches === 1 ? 401 : undefined);
+	await page.goto("/?repo=foo/bar");
+	await page.getByLabel("Fine-grained token").fill("github_pat_foo");
+	await page.getByRole("button", { name: "Use token" }).click();
+
+	await expect(row(page, "A")).toBeVisible();
 });
 
 test("Someone else who signs in gets their own details, not those of the rows the last user saw", async ({
