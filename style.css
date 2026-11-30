@@ -852,6 +852,8 @@ progress {
 
 	dt {
 		display: flex;
+		/* ✎ stands as far from its label as the role pills stand from each other, so its fill touches neither */
+		gap: 0.25em;
 		align-items: center;
 		/* As tall as the role switch, so that every value starts at the same height */
 		min-block-size: 1.5rem;
