@@ -121,7 +121,7 @@ button {
 #refresh,
 #sign-out,
 #sign-in > button,
-:is(#repo-form, #token-form, #authors footer, #display footer) > button {
+:is(#repo-form, #token-form, .sheet footer) > button {
 	min-block-size: var(--control-size);
 	padding-inline: 1em;
 	border-radius: var(--control-radius);
@@ -130,7 +130,7 @@ button {
 
 #sign-in > button,
 #repo-form > button,
-:is(#authors, #display) .show {
+.sheet .show {
 	background: var(--text);
 	color: white;
 
@@ -1027,7 +1027,7 @@ progress {
 
 /* Icon buttons as big as the role switch in the strip, the smallest target WCAG allows. ✕ in the filter field and in the user’s reviews too */
 :is(#summary, #narrow) button,
-:is(.history, #authors, #display) .cancel {
+.sheet .cancel {
 	flex: none;
 	inline-size: 1.5rem;
 	min-block-size: 1.5rem;
@@ -1492,7 +1492,7 @@ progress {
 }
 
 /* A menu’s card over the page, and the user’s reviews of a PR */
-:is(#authors, #display, .history) {
+.sheet {
 	inline-size: min(24rem, 100vw - 2rem);
 	/* No taller than the room on its side of the button, past its margins, so its list scrolls instead of running off the window.
 	   A count low in a short window has little room under it */
@@ -1613,7 +1613,7 @@ progress {
 	scrollbar-width: thin;
 }
 
-:is(:where(#authors) legend, :where(#authors, #display) header, .history header) {
+:is(:where(#authors) legend, .sheet header) {
 	padding: 0.75rem 0.5rem 0.25rem;
 	color: var(--muted);
 	font-size: 0.8em;
@@ -2141,7 +2141,7 @@ tbody td {
 	#narrow .box::before,
 	#empty .tile::before,
 	:is(#summary, #narrow) button::before,
-	:is(.history, #authors, #display) .cancel::before {
+	.sheet .cancel::before {
 		forced-color-adjust: none;
 		background-color: CanvasText;
 	}

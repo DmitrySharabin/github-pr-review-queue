@@ -152,7 +152,7 @@
 				<div class="menus">
 					<!-- GitHub’s search can’t tell the repo’s collaborators from other authors, so the list narrows the rows on screen -->
 					<button id="author-button" type="button" popovertarget="authors" hidden><span class="faces"></span><span class="text">Author</span></button>
-					<form id="authors" popover aria-label="Filter by author">
+					<form id="authors" class="sheet" popover aria-label="Filter by author">
 						<header><span>Filter by author</span><button type="button" class="cancel" aria-label="Cancel"></button></header>
 						<input type="search" placeholder="Filter authors" aria-label="Filter authors" autocomplete="off" spellcheck="false">
 						<!-- Says what Enter in the field checked, since the focus stays in the field -->
@@ -178,7 +178,7 @@
 
 					<!-- How the rows show, rather than which -->
 					<button id="display-button" type="button" popovertarget="display" hidden><span class="text">Display</span><span class="badge" hidden>1</span></button>
-					<form id="display" popover aria-label="Display">
+					<form id="display" class="sheet" popover aria-label="Display">
 						<header><span>Display</span><button type="button" class="cancel" aria-label="Cancel"></button></header>
 						<div class="field">
 							<label for="exclude">Exclude from changes</label>
@@ -291,7 +291,7 @@
 		<!-- The count opens the user’s reviews, one per iteration, newest first. A list styled without markers needs its role for Safari -->
 		<template id="iterations">
 			<button type="button"></button>
-			<div class="history" popover>
+			<div class="history sheet" popover>
 				<!-- On a phone, the list covers the count that opened it, so it says which PR it is of, and has a button to close it -->
 				<header><span>Your reviews<span class="of"></span></span><button type="button" class="cancel" aria-label="Close" popovertargetaction="hide"></button></header>
 				<ol class="list" role="list"></ol>
