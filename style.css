@@ -2114,6 +2114,7 @@ tbody td {
 	#filters .applied::before,
 	#narrow .box::before,
 	#empty .tile::before,
+	:is(#summary, #narrow) button::before,
 	.history .cancel::before {
 		forced-color-adjust: none;
 		background-color: CanvasText;
