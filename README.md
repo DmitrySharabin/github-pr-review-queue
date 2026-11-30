@@ -105,8 +105,8 @@ npm test -- --project=firefox
 To watch the tests run step by step, use `npm test -- --ui`.
 
 After you add, remove or rename a module, run `npm run preload`.
-It lists the modules in `index.html`, so the browser loads them all at once.
-A test fails until you run it.
+The script lists the modules in `index.html`, so the browser loads them all at once.
+Until you run it, the preload test fails.
 
 ## Browser support
 

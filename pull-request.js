@@ -62,11 +62,12 @@
 
 /**
  * GitHub search for the open PRs in `repo` that await a review from `user`, or that `user` wrote, e.g. for github.com/pulls?q=
+ * No user is `@me`, whom GitHub reads as the token’s user, so the search needn’t wait for the sign-in to know who that is
  * @param {View} options
  * @returns {string}
  */
 export function search ({ repo, user, role, filter }) {
-	return `repo:${repo} is:pr is:open ${roleQualifier(role)}:${user} ${filter ?? ""}`.trim();
+	return `repo:${repo} is:pr is:open ${roleQualifier(role)}:${user || "@me"} ${filter ?? ""}`.trim();
 }
 
 /** The qualifier that names a view’s user in its search, e.g. `author` in the author view */
@@ -264,13 +265,12 @@ export function query ({ repo, user, role, filter }) {
 	let [owner, name] = repo.split("/");
 
 	// The search finds nothing for a repo or a user that does not exist. `repository` and `user` fail with an error instead.
-	// `repository` also tells what the signed-in user may do in it, see turn().
-	// A view of no user searches for `@me`, the token’s user, so it needn’t wait for the sign-in to know who that is
+	// `repository` also tells what the signed-in user may do in it, see turn(). A view of no user is the token’s, who exists
 	// NOTE: Gets only the first 100 PRs and their first 100 labels. Drafts the page hides take some of the 100
 	return `query {
 	repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { viewerPermission }
 	${user ? `user(login: ${JSON.stringify(user)}) { id }` : ""}
-	search(type: ISSUE, first: ${searchLimit}, query: ${JSON.stringify(search({ repo, user: user || "@me", role, filter }))}) {
+	search(type: ISSUE, first: ${searchLimit}, query: ${JSON.stringify(search({ repo, user, role, filter }))}) {
 		nodes {
 			... on PullRequest {
 				id number title url createdAt updatedAt headRefOid isDraft authorAssociation

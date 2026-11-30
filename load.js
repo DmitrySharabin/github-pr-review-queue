@@ -92,14 +92,12 @@ export async function load () {
 
 	// A stored token goes with each request at once, so the search needn’t wait for the sign-in to check it
 	let early = github.isAuthenticated() ? graphql(query(view), signal) : undefined;
-	// The sign-in may fail first, e.g. offline, and the load says why
+	// Only marks a failure of the search as handled, and find() still throws it.
+	// Without this, a sign-in that fails first, e.g. offline, leaves the failure unhandled
 	early?.catch(() => {});
 
 	try {
-		// A token that the sign-in rejected, e.g. expired, searched for nothing. The new one searches again
-		if (!(await login(view.repo, signal))) {
-			early = undefined;
-		}
+		let stored = await login(view.repo, signal);
 		signal.throwIfAborted();
 		controls.inert = false;
 
@@ -112,7 +110,8 @@ export async function load () {
 			showSkeleton(view, user);
 		}
 
-		let stale = await find(view, user, signal, early);
+		// A token that the sign-in card replaced, e.g. an expired one, found nothing. The new one searches again
+		let stale = await find(view, user, signal, stored ? early : graphql(query(view), signal));
 		let [failed, assignable] = await Promise.all([
 			fillDetails(stale, queue, signal),
 			findAssignable(queue, signal),
@@ -164,10 +163,10 @@ function narrowed (view) {
  * @param {View} view
  * @param {string} user - The view’s, or the signed-in user when it names none
  * @param {AbortSignal} signal - The load’s
- * @param {Promise<object>} [answer] - The search’s, if it started before the sign-in ended
+ * @param {Promise<object>} answer - GitHub’s answer to the view’s {@link query}
  * @returns {Promise<Row[]>} The rows whose details to load
  */
-async function find (view, user, signal, answer = graphql(query(view), signal)) {
+async function find (view, user, signal, answer) {
 	let { role } = view;
 	// Rows of another queue, e.g. before a role switch, stay on screen until the search replaces them, but don’t update
 	let kept = countsAs(view) ? queue.rows : [];

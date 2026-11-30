@@ -91,7 +91,10 @@ test("With a stored token, the search doesn’t wait for the sign-in", async ({ 
 	github.user = () => new Promise(() => {});
 	await page.goto("/?repo=foo/bar");
 
-	await expect.poll(() => github.searches).toBe(1);
+	// For `@me`, the token’s user, whose login the sign-in hasn’t told yet
+	await expect
+		.poll(() => github.queries.find(query => query.includes("search(")))
+		.toContain("review-requested:@me");
 });
 
 test("The search that starts before the sign-in ends isn’t sent again after it, as GitHub limits requests", async ({
