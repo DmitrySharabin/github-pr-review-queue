@@ -153,6 +153,7 @@
 					<!-- GitHub’s search can’t tell the repo’s collaborators from other authors, so the list narrows the rows on screen -->
 					<button id="author-button" type="button" popovertarget="authors" hidden><span class="faces"></span><span class="text">Author</span></button>
 					<form id="authors" popover aria-label="Filter by author">
+						<header><span>Filter by author</span><button type="button" class="cancel" aria-label="Cancel"></button></header>
 						<input type="search" placeholder="Filter authors" aria-label="Filter authors" autocomplete="off" spellcheck="false">
 						<!-- Says what Enter in the field checked, since the focus stays in the field -->
 						<p class="spoken" role="status"></p>
@@ -178,6 +179,7 @@
 					<!-- How the rows show, rather than which -->
 					<button id="display-button" type="button" popovertarget="display" hidden><span class="text">Display</span><span class="badge" hidden>1</span></button>
 					<form id="display" popover aria-label="Display">
+						<header><span>Display</span><button type="button" class="cancel" aria-label="Cancel"></button></header>
 						<div class="field">
 							<label for="exclude">Exclude from changes</label>
 							<input id="exclude" name="exclude" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="exclude-note">

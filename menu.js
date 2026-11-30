@@ -62,6 +62,12 @@ export function applyOnClose (form, { changed, open, discard }) {
 		discard();
 	});
 
+	// The phone sheet’s ✕ drops the changes as Esc does, since its Apply button is the way to keep them
+	form.querySelector("header .cancel").addEventListener("click", () => {
+		cancelled = true;
+		form.hidePopover();
+	});
+
 	form.addEventListener("submit", event => {
 		if (!changed()) {
 			event.preventDefault();

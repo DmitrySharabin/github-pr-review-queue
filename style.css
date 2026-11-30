@@ -1027,7 +1027,7 @@ progress {
 
 /* Icon buttons as big as the role switch in the strip, the smallest target WCAG allows. ✕ in the filter field and in the user’s reviews too */
 :is(#summary, #narrow) button,
-.history .cancel {
+:is(.history, #authors, #display) .cancel {
 	flex: none;
 	inline-size: 1.5rem;
 	min-block-size: 1.5rem;
@@ -1562,6 +1562,28 @@ progress {
 		}
 	}
 
+	/* In by the list’s padding, as the Author list’s legend sits inside its list, so its text starts where the rows’ text does */
+	header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-inline: 0.5rem;
+	}
+
+	/* Centered on the header’s line, which it leaves as tall, so its fill sits as far from the card’s top as from its side.
+	   Its ✕ ends where the dates end, so the glyph’s inset in its box, 0.5rem, hangs past the header’s edge */
+	.cancel {
+		margin-block: calc((1lh - 1.5rem) / 2);
+		margin-inline-end: -0.5rem;
+	}
+
+	/* A menu has its title and ✕ only on a phone, where its card is a sheet with a backdrop to dismiss */
+	@media (width >= 40rem) {
+		&:not(.history) header {
+			display: none;
+		}
+	}
+
 	footer {
 		display: flex;
 		gap: 0.5rem;
@@ -1591,7 +1613,7 @@ progress {
 	scrollbar-width: thin;
 }
 
-:is(:where(#authors) legend, .history header) {
+:is(:where(#authors) legend, :where(#authors, #display) header, .history header) {
 	padding: 0.75rem 0.5rem 0.25rem;
 	color: var(--muted);
 	font-size: 0.8em;
@@ -2119,7 +2141,7 @@ tbody td {
 	#narrow .box::before,
 	#empty .tile::before,
 	:is(#summary, #narrow) button::before,
-	.history .cancel::before {
+	:is(.history, #authors, #display) .cancel::before {
 		forced-color-adjust: none;
 		background-color: CanvasText;
 	}
@@ -2344,26 +2366,11 @@ td:is(.diff, .since-review) small {
 	text-align: start;
 	white-space: normal;
 
-	/* In by the list’s padding, as the Author list’s legend sits inside its list, so its text starts where the rows’ text does */
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-inline: 0.5rem;
-	}
-
 	/* Only on a phone, where the sheet covers the count that opened it */
 	@media (width >= 40rem) {
 		:is(.of, .cancel) {
 			display: none;
 		}
-	}
-
-	/* Centered on the header’s line, which it leaves as tall, so its fill sits as far from the card’s top as from its side.
-	   Its ✕ ends where the dates end, so the glyph’s inset in its box, 0.5rem, hangs past the header’s edge */
-	.cancel {
-		margin-block: calc((1lh - 1.5rem) / 2);
-		margin-inline-end: -0.5rem;
 	}
 
 	ol {

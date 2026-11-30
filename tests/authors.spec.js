@@ -134,6 +134,20 @@ test.describe("The Author list", () => {
 		await expect(pick(page, "qux")).not.toBeChecked();
 	});
 
+	test("On a phone, ✕ in the sheet drops the authors checked since it opened, as Esc does", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.getByRole("button", { name: "Author" }).click();
+		await pick(page, "qux").check();
+		await page.getByRole("button", { name: "Cancel" }).click();
+		await expect(page.locator("#authors")).toBeHidden();
+		await page.getByRole("button", { name: "Author" }).click();
+
+		await expect(pick(page, "qux")).not.toBeChecked();
+		await expect(page).not.toHaveURL(/authors=/);
+	});
+
 	test("A click outside the list shows the authors checked in it", async ({ page }) => {
 		await page.getByRole("button", { name: "Author" }).click();
 		await pick(page, "quux").check();

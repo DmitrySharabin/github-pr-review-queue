@@ -138,7 +138,7 @@ test("Someone else who signs in gets their own details, not those of the rows th
 	// GitHub fails to say whose the token is, so the stored queue stays with a failure beside Refresh
 	github.user = () => 500;
 	await page.reload();
-	await expect(page.locator("header")).toHaveClass(/failed/);
+	await expect(page.locator("main > header")).toHaveClass(/failed/);
 	// Then it rejects the token, so the sign-in card shows, and someone else signs in
 	github.user = () => 401;
 	await refresh(page);

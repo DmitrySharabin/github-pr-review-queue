@@ -500,6 +500,34 @@ test("Esc drops the pattern typed in Display", async ({ page }) => {
 	await expect(page).toHaveURL(/[?&]exclude=test(&|$)/);
 });
 
+test("On a phone, ✕ in the Display sheet drops the pattern typed in it, as Esc does", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await open(page, "/?repo=foo/bar&exclude=test");
+	await unfold(page);
+
+	await display(page).click();
+	await pattern(page).fill("src");
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await expect(page.locator("#display")).toBeHidden();
+
+	await expect(page).toHaveURL(/[?&]exclude=test(&|$)/);
+	await display(page).click();
+	await expect(pattern(page)).toHaveValue("test");
+});
+
+test("On a wide window, Display has no title or ✕, since its button stays in sight", async ({
+	page,
+}) => {
+	await open(page, "/?repo=foo/bar");
+	await unfold(page);
+
+	await display(page).click();
+
+	await expect(page.locator("#display header")).toBeHidden();
+});
+
 test("A click after Esc in Display keeps the applied pattern", async ({ page }) => {
 	await open(page, "/?repo=foo/bar&exclude=test");
 	await unfold(page);
