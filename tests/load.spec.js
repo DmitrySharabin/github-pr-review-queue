@@ -87,6 +87,25 @@ test("With a stored token, bars stand in for the rows while the sign-in runs, so
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
 });
 
+test("Every module the page imports is preloaded, so none waits for the module that imports it", async ({
+	page,
+}) => {
+	let requested = new Set();
+	page.on("request", request => {
+		if (request.resourceType() === "script") {
+			requested.add(request.url());
+		}
+	});
+	await open(page);
+
+	let preloaded = await page
+		.locator('link[rel="modulepreload"]')
+		.evaluateAll(links => links.map(link => link.href));
+	let missing = requested.difference(new Set(preloaded));
+	missing.delete(new URL("/index.js", page.url()).href);
+	expect(missing, "Run `npm run preload`, or preload Madata’s new modules").toEqual(new Set());
+});
+
 test.describe("Without a stored token", () => {
 	test.use({ token: null });
 

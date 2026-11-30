@@ -15,7 +15,8 @@
 	"type": "module",
 	"scripts": {
 		"test": "playwright test",
-		"format": "prettier --write ."
+		"format": "prettier --write .",
+		"preload": "node scripts/preload.js"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",

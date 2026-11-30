@@ -27,6 +27,27 @@
 	<!-- Madata asks auth.madata.dev for its services on every visit. The queue comes from api.github.com -->
 	<link rel="preconnect" href="https://auth.madata.dev" crossorigin>
 	<link rel="preconnect" href="https://api.github.com" crossorigin>
+	<!-- The page’s own modules, preloaded as Madata’s are. `npm run preload` lists them -->
+	<link rel="modulepreload" href="github.js">
+	<link rel="modulepreload" href="pull-request.js">
+	<link rel="modulepreload" href="queues.js">
+	<link rel="modulepreload" href="view.js">
+	<link rel="modulepreload" href="row.js">
+	<link rel="modulepreload" href="time.js">
+	<link rel="modulepreload" href="plural.js">
+	<link rel="modulepreload" href="recent.js">
+	<link rel="modulepreload" href="highlight.js">
+	<link rel="modulepreload" href="display.js">
+	<link rel="modulepreload" href="menu.js">
+	<link rel="modulepreload" href="status.js">
+	<link rel="modulepreload" href="screen.js">
+	<link rel="modulepreload" href="sort.js">
+	<link rel="modulepreload" href="authors.js">
+	<link rel="modulepreload" href="strip.js">
+	<link rel="modulepreload" href="filters.js">
+	<link rel="modulepreload" href="drafts.js">
+	<link rel="modulepreload" href="load.js">
+	<link rel="modulepreload" href="details.js">
 	<script type="module" src="index.js"></script>
 </head>
 <body>
