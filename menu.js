@@ -56,17 +56,15 @@ export function applyOnClose (form, { changed, open, discard }) {
 	/** Whether the menu closes because it was submitted, which needs no second submit, or dismissed */
 	let submitted = false;
 
-	dismissals.set(form, () => {
+	let dismiss = () => {
 		submitted = true;
 		form.hidePopover();
 		discard();
-	});
+	};
+	dismissals.set(form, dismiss);
 
-	// The phone sheet’s ✕ drops the changes as Esc does, since its Apply button is the way to keep them
-	form.querySelector("header .cancel").addEventListener("click", () => {
-		cancelled = true;
-		form.hidePopover();
-	});
+	// The phone sheet’s ✕ drops the changes, since its Apply button is the way to keep them
+	form.querySelector("header .cancel").addEventListener("click", dismiss);
 
 	form.addEventListener("submit", event => {
 		if (!changed()) {
