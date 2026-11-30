@@ -577,6 +577,8 @@ test("A step back to the author view closes the open Display without applying it
 
 	// Closed with no submit, as Esc closes it. A Display left open would apply its pattern at the next click outside
 	await expect(page.locator("#display")).toBeHidden();
+	// By id, since the role query skips a field in a closed menu
+	await expect(page.locator("#exclude")).toHaveValue("");
 });
 
 test("The author list open while a refresh empties the queue stays by its button", async ({
