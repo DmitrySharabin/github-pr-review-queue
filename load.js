@@ -90,6 +90,18 @@ export async function load () {
 		showSkeleton(view);
 	}
 
+	// A stored token goes with each request at once, so the search needn’t wait for the sign-in to check it.
+	// It needs to know whose queue it is, e.g. from the URL or the stored queue.
+	// A search that fails, e.g. with an expired token, runs again after the sign-in
+	let guess = view.user || (sameQueue(view) ? queue.user : undefined);
+	let early;
+	if (guess && github.isAuthenticated()) {
+		early = {
+			user: guess,
+			answer: graphql(query({ ...view, user: guess }), signal).catch(() => {}),
+		};
+	}
+
 	try {
 		await login(view.repo, signal);
 		signal.throwIfAborted();
@@ -104,7 +116,7 @@ export async function load () {
 			showSkeleton(view, user);
 		}
 
-		let stale = await find(view, user, signal);
+		let stale = await find(view, user, signal, early);
 		let [failed, assignable] = await Promise.all([
 			fillDetails(stale, queue, signal),
 			findAssignable(queue, signal),
@@ -156,16 +168,19 @@ function narrowed (view) {
  * @param {View} view
  * @param {string} user - The view’s, or the signed-in user when it names none
  * @param {AbortSignal} signal - The load’s
+ * @param {{ user: string, answer: Promise<object | undefined> }} [early] - The search started before the sign-in ended, for whoever the view guessed, if any
  * @returns {Promise<Row[]>} The rows whose details to load
  */
-async function find (view, user, signal) {
+async function find (view, user, signal, early) {
 	let { role } = view;
 	// Rows of another queue, e.g. before a role switch, stay on screen until the search replaces them, but don’t update
 	let kept = countsAs(view) ? queue.rows : [];
 	// Who GitHub let be assigned in the repo stays until it answers again, e.g. under another pattern
 	let assignable = sameQueue(view) ? queue.assignable : undefined;
 
-	let { repository, search: found } = await graphql(query({ ...view, user }), signal);
+	// The early search counts if it found this user’s queue, e.g. not when someone else signed in since the queue was stored
+	let answer = early && isLogin(early.user, user) && (await early.answer);
+	let { repository, search: found } = answer || (await graphql(query({ ...view, user }), signal));
 	signal.throwIfAborted();
 
 	let previous = new Map(kept.map(row => [row.pr.id, row]));

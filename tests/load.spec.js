@@ -87,6 +87,25 @@ test("With a stored token, bars stand in for the rows while the sign-in runs, so
 	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
 });
 
+test("With a stored token, the search doesn’t wait for the sign-in when the URL names the user", async ({
+	page,
+	github,
+}) => {
+	github.user = () => new Promise(() => {});
+	await page.goto("/?repo=foo/bar&user=other-user");
+
+	await expect.poll(() => github.searches).toBe(1);
+});
+
+test("The search that starts before the sign-in ends isn’t sent again after it, as GitHub limits requests", async ({
+	page,
+	github,
+}) => {
+	await open(page, "/?repo=foo/bar&user=other-user");
+
+	expect(github.searches).toBe(1);
+});
+
 test("Every module the page imports is preloaded, so none waits for the module that imports it", async ({
 	page,
 }) => {
