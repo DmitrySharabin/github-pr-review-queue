@@ -2140,8 +2140,8 @@ tbody td {
 	#filters .applied::before,
 	#narrow .box::before,
 	#empty .tile::before,
-	:is(#summary, #narrow) button::before,
-	.sheet .cancel::before {
+	/* The same list as in the rule that fills these icons, so this rule has its specificity and wins */
+	:is(:is(#summary, #narrow) button, .sheet .cancel)::before {
 		forced-color-adjust: none;
 		background-color: CanvasText;
 	}
