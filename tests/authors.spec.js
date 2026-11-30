@@ -941,7 +941,7 @@ test("A failed search ends the bars, as no answer of who can be assigned will co
 	await expect(page.locator("#empty")).toBeVisible();
 });
 
-test("A repo GitHub can’t find on a revisit under bars shows the form that fixes it, not the card", async ({
+test("A repo GitHub can’t find on a revisit under bars shows the form that fixes it", async ({
 	page,
 	github,
 }) => {
@@ -957,6 +957,24 @@ test("A repo GitHub can’t find on a revisit under bars shows the form that fix
 	await expect(page.locator("#repo-form .notice")).toBeVisible();
 });
 
+test("The folded filters count no hidden drafts under bars, as GitHub’s answer of who can be assigned may add some", async ({
+	page,
+	github,
+}) => {
+	authored(github, { ...outsiders, A: ["foo", "OWNER"] });
+	let search = github.search;
+	github.search = answer => {
+		search(answer);
+		answer.data.search.nodes.find(pr => pr.id === "A").isDraft = true;
+	};
+	let asked = holdAssignable(github);
+	await page.goto("/?repo=foo/bar&authors=%40collaborators");
+	await asked;
+	await expect(page.locator("#queue tr.skeleton").first()).toBeVisible();
+
+	await expect(page.locator("#filters .applied")).not.toContainText("hidden");
+});
+
 test("A press of Hide drafts that brings bars keeps the focus on the toggle", async ({
 	page,
 	github,
@@ -966,7 +984,7 @@ test("A press of Hide drafts that brings bars keeps the focus on the toggle", as
 	let search = github.search;
 	github.search = answer => {
 		search(answer);
-		answer.data.search.nodes[0].isDraft = true;
+		answer.data.search.nodes.find(pr => pr.id === "A").isDraft = true;
 	};
 	let asked = holdAssignable(github);
 	await page.goto("/?repo=foo/bar&authors=%40collaborators&drafts=show");

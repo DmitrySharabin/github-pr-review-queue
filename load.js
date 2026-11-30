@@ -127,8 +127,8 @@ export async function load () {
 			return;
 		}
 
-		// A failed load, e.g. a failed search, gets no answer of who can be assigned, so bars that stood in for the rows give way first.
-		// fail() then shows the failure over them
+		// A failed load, e.g. a failed search, gets no answer of who can be assigned, so the bars that stand in for the rows give way.
+		// This runs before fail(), since the redraw hides the form that fail() shows
 		if (queue) {
 			showAssignable();
 		}

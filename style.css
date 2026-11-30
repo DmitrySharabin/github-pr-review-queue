@@ -1403,13 +1403,13 @@ progress {
 	min-inline-size: 0;
 }
 
-/* While bars stand in for the rows, there are no authors to list */
+/* While bars wait for the search, there are no authors to list */
 #author-button:disabled {
 	color: var(--muted);
 	cursor: progress;
 }
 
-/* A toggle with no drafts stays in reach of the keyboard, where its name says why a press does nothing. It takes no pointer */
+/* A toggle with no drafts, or with a count unknown under bars, stays in reach of the keyboard, so it keeps the focus after a press. It takes no pointer */
 #drafts-button[aria-disabled="true"] {
 	color: var(--muted);
 	pointer-events: none;

@@ -12,7 +12,7 @@ let folded = localStorage.getItem(foldKey) !== "false";
 setFolded(folded);
 
 // A value unfolds the controls with the focus on its own, e.g. on Author for “Author foo”. A tap beside the values opens the filter.
-// Author is disabled while bars stand in for the rows, and a disabled button takes no focus
+// Author is disabled while bars wait for the search, and a disabled button takes no focus
 applied.addEventListener("click", event => {
 	let control = document.getElementById(
 		event.target.closest("[data-for]")?.dataset.for ?? "filter",

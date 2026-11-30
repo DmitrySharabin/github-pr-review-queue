@@ -192,7 +192,7 @@ export function showQueue (next = queue, { animate } = {}) {
 		filter,
 		author,
 		exclude: displayButton.hidden ? null : queue.view.exclude,
-		drafts: hiddenDrafts,
+		drafts: bars ? undefined : hiddenDrafts,
 	});
 }
 
