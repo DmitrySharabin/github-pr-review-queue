@@ -510,7 +510,7 @@ function forReviewer (pr, user, ignore) {
 						? [
 								{
 									// `states` has no DISMISSED, since the Reviewers column skips a dismissed review
-									state: states[said.state] ?? "dismissed",
+									state: { ...states, DISMISSED: "dismissed" }[said.state],
 									url: said.url,
 									at: Date.parse(said.submittedAt),
 								},
