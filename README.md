@@ -1,7 +1,7 @@
 # GitHub PR review queue
 
-A web page that shows the pull requests in a GitHub repo that wait for your review, and what changed since you last looked.
-It runs in the browser. It has no build step and no server of its own.
+An app that shows the pull requests in a GitHub repo that wait for your review, and what changed since you last looked.
+Use it at [prq.fyi](https://prq.fyi/), or run your own copy as [Quick start](#quick-start) shows.
 
 ## Features
 
@@ -12,9 +12,9 @@ It runs in the browser. It has no build step and no server of its own.
 - **Filters.** Click a label or an author to show only their PRs, or filter with any GitHub search terms.
 - **Drafts.** The reviewer view hides drafts, and the author view shows them. One button switches.
 - **Exclude from changes.** Under Display, leave files such as tests or lockfiles out of the sizes.
-- **Sorting.** Click a column header to sort. The page remembers the sort for each view.
+- **Sorting.** Click a column header to sort. The app remembers the sort for each view.
 - **Marks.** After a refresh, new PRs and changed values stay marked.
-- **Fast start.** On the next visit, the page shows the last queue at once, then loads the new one.
+- **Fast start.** On the next visit, the app shows the last queue at once, then loads the new one.
 
 ## Quick start
 
@@ -30,7 +30,7 @@ It runs in the browser. It has no build step and no server of its own.
 
 ## Examples
 
-The page takes its settings from the URL, so you can save and share a link to a queue.
+The app takes its settings from the URL, so you can save and share a link to a queue.
 
 The PRs in `foo/bar` that wait for your review:
 
@@ -60,9 +60,9 @@ http://localhost:8123/?repo=foo/bar&role=author
 
 | Parameter | Required | Value |
 | --- | --- | --- |
-| `repo` | Yes | The repo, as `owner/name`. Without it, the page asks for it. |
+| `repo` | Yes | The repo, as `owner/name`. Without it, the app asks for it. |
 | `user` | No | Whose queue to show. The default is you. |
-| `role` | No | `author` shows the PRs that `user` opened. Without it, the page shows the PRs that wait for the review of `user`. |
+| `role` | No | `author` shows the PRs that `user` opened. Without it, the app shows the PRs that wait for the review of `user`. |
 | `filter` | No | More [GitHub search terms](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests), e.g. `label:foo -label:bar`. As on GitHub’s pulls page, `review-requested:` in the reviewer view and `author:` in the author view choose `user`. In the reviewer view, `author:` picks the authors, as the Author button does. The search ignores `repo:`, `org:`, `user:`, `is:closed` and `is:issue`. |
 | `exclude` | No | A regular expression for the paths of files to leave out of the sizes, e.g. `test\|\.lock$`. Their lines count only in the total. The author view ignores it. |
 | `authors` | No | Whose PRs to show, as logins separated by commas, e.g. `foo,bar`. `@collaborators` stands for the repo’s members and collaborators, and anyone else GitHub lets be assigned in the repo. `author:` terms in the filter replace this list. |
@@ -83,12 +83,12 @@ GitHub’s API needs a token, even for public repos. You can give one in two way
   2. Choose “Only select repositories” and pick the repo.
   3. Add read-only access to “Pull requests” and “Contents”.
 
-The page keeps the token in the `localStorage` of your browser.
+The app keeps the token in the `localStorage` of your browser.
 To switch to the other way, sign out. Signing out also forgets the stored queues.
 
 ## Tests
 
-The tests open the page in Chromium, Firefox and WebKit with [Playwright](https://playwright.dev). They fake the answers from GitHub, so they need no token.
+The tests open the app in Chromium, Firefox and WebKit with [Playwright](https://playwright.dev). They fake the answers from GitHub, so they need no token.
 
 ```sh
 npm install
