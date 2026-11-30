@@ -23,6 +23,11 @@
  * @property {string} url - Their latest review, or their profile while their review is awaited
  * @property {boolean} [earlier] - Approved an earlier version than the author’s last commit, which only the author’s view tells
  *
+ * @typedef {object} Iteration - The user’s say on a PR before they were asked to review it again
+ * @property {"approved" | "changes-requested" | "commented" | "dismissed"} state
+ * @property {string} url - The review on GitHub
+ * @property {number} at - When it was submitted, in epoch ms
+ *
  * @typedef {object} Label
  * @property {string} name
  * @property {string} color - A hex color without `#`, e.g. `d73a4a`
@@ -41,7 +46,7 @@
  * @property {Step} [step] - What the PR waits for, in the author’s view
  * @property {Diff} [diff] - The whole PR
  * @property {Diff} [diffSinceReview] - What the user has left to review, or the whole PR when that is unknown
- * @property {number | null} [iterations] - How many times review was asked for again after a review, `null` when unknown
+ * @property {Iteration[] | null} [iterations] - Each time review was asked for again after a review, `null` when unknown
  * @property {number | null} [waitingSince] - In epoch ms, the latest review request to the user, or for an author since when the PR waits for its {@link Step}
  * @property {Reviewer[]} [reviewers] - Everyone else asked to review it or who reviewed it, but teams
  * The optional ones, but `association`, `opened` and `draft`, are `undefined` until {@link details} arrive.
@@ -292,7 +297,7 @@ export function details ({ user, role, exclude, ids }) {
 				nodes { isResolved comments(last: 1) { nodes { createdAt url author { __typename login } } } }
 			}`
 			: `reviews(author: ${JSON.stringify(user)}, states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED], last: 100) {
-				nodes { submittedAt author { login } commit { oid } }
+				nodes { state url submittedAt author { login } commit { oid } }
 			}`;
 
 	// Only to tell ignored files apart, since they slow the query, e.g. 3.1 s instead of 1.4 s for 30 PRs.
@@ -489,15 +494,29 @@ function forReviewer (pr, user, ignore) {
 								? runs.map(run => `${run.base}...${run.head}`)
 								: undefined,
 					},
-		// An iteration is a request that follows a review. Requests with no review between them add none
+		// An iteration is a request that follows a review. Requests with no review between them add none.
+		// Each shows the user’s last decision before it, or their last comment when they made none, e.g. Approved after replies in threads
 		iterations: viaTeam
 			? null
-			: requests.filter((request, i) =>
-					reviews.some(
+			: requests.flatMap((request, i) => {
+					let between = reviews.filter(
 						review =>
 							review.submittedAt < request.createdAt &&
 							review.submittedAt > (requests[i - 1]?.createdAt ?? ""),
-					)).length,
+					);
+					let said =
+						between.findLast(review => review.state !== "COMMENTED") ?? between.at(-1);
+					return said
+						? [
+								{
+									// `states` has no DISMISSED, since the Reviewers column skips a dismissed review
+									state: states[said.state] ?? "dismissed",
+									url: said.url,
+									at: Date.parse(said.submittedAt),
+								},
+							]
+						: [];
+				}),
 		waitingSince,
 	};
 }

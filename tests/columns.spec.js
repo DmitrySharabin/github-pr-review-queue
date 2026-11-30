@@ -19,10 +19,15 @@ function commits (ids, totalCount = ids.length) {
 	return { totalCount, nodes: ids.map(id => commit(id)) };
 }
 
-/** The user’s review of the commit `oid`, or of one GitHub no longer has, which it answers as `null`. */
-function review (oid) {
+/**
+ * The user’s review of the commit `oid`, or of one GitHub no longer has, which it answers as `null`.
+ * A review at another time, or that says something else, e.g. `{ state: "APPROVED", submittedAt: "2026-10-02T12:00:00Z" }`, links to its own anchor.
+ */
+function review (oid, { state = "COMMENTED", submittedAt = "2026-11-01T12:00:00Z" } = {}) {
 	return {
-		submittedAt: "2026-11-01T12:00:00Z",
+		state,
+		url: `https://github.com/foo/bar/pull/1#review-${submittedAt}`,
+		submittedAt,
 		author: { login: "DmitrySharabin" },
 		commit: oid ? { oid } : null,
 	};
@@ -31,6 +36,23 @@ function review (oid) {
 /** A request to the user to review a PR, made at `createdAt`. */
 function request (createdAt) {
 	return { createdAt, requestedReviewer: { login: "DmitrySharabin" } };
+}
+
+/**
+ * A PR’s details where the user was asked to review it again an hour after each of these reviews, e.g. `[{ state: "APPROVED" }]`, the first a day apart in October.
+ * The first request came an hour before the first review, and the last is still pending.
+ */
+function iterated (reviews) {
+	let at = (i, hours = 0) => new Date(Date.UTC(2026, 9, i + 1, 12 + hours)).toISOString();
+	return {
+		timelineItems: {
+			nodes: [request(at(0, -1)), ...reviews.map((_, i) => request(at(i, 1)))],
+		},
+		reviewRequests: { nodes: [{ requestedReviewer: { login: "DmitrySharabin" } }] },
+		reviews: {
+			nodes: reviews.map((options, i) => review("L", { submittedAt: at(i), ...options })),
+		},
+	};
 }
 
 /** The colors a diffstat paints, e.g. `adnnn` for one added square, one deleted and three neutral. */
@@ -306,6 +328,191 @@ test("A PR asked only of the user’s team shows no count of rounds, since the t
 
 	await expect(row(page, "A").locator(".iterations")).toHaveText("—");
 	await expect(row(page, "B").locator(".iterations")).toHaveText("0");
+});
+
+test("Each iteration lists the user’s last decision before it, newest first, with a link to that review", async ({
+	page,
+	github,
+}) => {
+	// Asked on Oct 1 with no review before, which adds no iteration. Then changes were requested, a reply in a thread followed, and a comment alone
+	detail(github, {
+		A: {
+			timelineItems: {
+				nodes: [
+					request("2026-10-01T12:00:00Z"),
+					request("2026-10-04T12:00:00Z"),
+					request("2026-10-06T12:00:00Z"),
+				],
+			},
+			reviewRequests: { nodes: [{ requestedReviewer: { login: "DmitrySharabin" } }] },
+			reviews: {
+				nodes: [
+					review("L", {
+						state: "CHANGES_REQUESTED",
+						submittedAt: "2026-10-02T12:00:00Z",
+					}),
+					review("L", { submittedAt: "2026-10-03T12:00:00Z" }),
+					review("L", { submittedAt: "2026-10-05T12:00:00Z" }),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "2 iterations. Show your reviews" }).click();
+
+	let history = row(page, "A").getByRole("list", { name: "Your reviews", exact: true });
+	await expect(history.locator(".state")).toHaveText(["Commented", "Changes requested"]);
+	// The decision of Oct 2, not the reply of Oct 3
+	expect(
+		// By class, since Firefox crashes on `evaluateAll()` over the list found by its role
+		await row(page, "A")
+			.locator(".history a")
+			.evaluateAll(links => links.map(link => link.hash)),
+	).toEqual(["#review-2026-10-05T12:00:00Z", "#review-2026-10-02T12:00:00Z"]);
+});
+
+test("Each iteration says what the user decided, whichever it was", async ({ page, github }) => {
+	detail(github, {
+		A: iterated([
+			{ state: "APPROVED" },
+			{ state: "DISMISSED" },
+			{ state: "CHANGES_REQUESTED" },
+		]),
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "3 iterations. Show your reviews" }).click();
+
+	// The text, and the badge the same state draws
+	let items = row(page, "A").getByRole("listitem");
+	expect(
+		await items.evaluateAll(items =>
+			items.map(item => [
+				item.querySelector(".state").textContent,
+				item.querySelector(".outcome").className,
+			])),
+	).toEqual([
+		["Changes requested", "outcome changes-requested"],
+		["Dismissed", "outcome dismissed"],
+		["Approved", "outcome approved"],
+	]);
+});
+
+test("Iterations count from the oldest, so the newest, on top, has the number on the button", async ({
+	page,
+	github,
+}) => {
+	detail(github, { A: iterated([{}, {}]) });
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "2 iterations. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history .iteration")).toHaveText([
+		"Iteration 2",
+		"Iteration 1",
+	]);
+});
+
+test("Once a review is of an earlier year, every date shows its year, so the years line up", async ({
+	page,
+	github,
+}) => {
+	let thisYear = new Date().getFullYear();
+	detail(github, {
+		A: {
+			timelineItems: {
+				nodes: [
+					request(`${thisYear - 1}-10-01T12:00:00Z`),
+					request(`${thisYear - 1}-10-03T12:00:00Z`),
+					request(`${thisYear}-01-03T12:00:00Z`),
+				],
+			},
+			reviewRequests: { nodes: [{ requestedReviewer: { login: "DmitrySharabin" } }] },
+			reviews: {
+				nodes: [
+					review("L", { submittedAt: `${thisYear - 1}-10-02T12:00:00Z` }),
+					review("L", { submittedAt: `${thisYear}-01-02T12:00:00Z` }),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "2 iterations. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history time")).toHaveText([
+		`Jan 2, ${thisYear}`,
+		`Oct 2, ${thisYear - 1}`,
+	]);
+});
+
+test("Reviews all of this year show their dates without the year", async ({ page, github }) => {
+	let thisYear = new Date().getFullYear();
+	detail(github, {
+		A: {
+			timelineItems: {
+				nodes: [
+					request(`${thisYear}-01-01T12:00:00Z`),
+					request(`${thisYear}-01-03T12:00:00Z`),
+				],
+			},
+			reviewRequests: { nodes: [{ requestedReviewer: { login: "DmitrySharabin" } }] },
+			reviews: { nodes: [review("L", { submittedAt: `${thisYear}-01-02T12:00:00Z` })] },
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "1 iteration. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history time")).toHaveText(["Jan 2"]);
+});
+
+test("A sort by Iterations puts the PR asked again most often first", async ({ page, github }) => {
+	detail(github, { A: iterated([{}]), B: iterated([{}, {}]) });
+	await page.goto("/?repo=foo/bar");
+	await loaded(page);
+
+	await page.getByRole("button", { name: "Iterations", exact: true }).click();
+
+	expect((await numbers(page).allTextContents()).slice(0, 2)).toEqual(["#66", "#65"]);
+});
+
+test("Tab past the last review closes the list, as it closes the menus", async ({
+	page,
+	github,
+	browserName,
+}) => {
+	test.skip(browserName === "webkit", "WebKit’s Tab skips links, as Safari’s does by default");
+	detail(github, { A: iterated([{}]) });
+	await page.goto("/?repo=foo/bar");
+	let button = page.getByRole("button", { name: "1 iteration. Show your reviews" });
+	await button.focus();
+	await page.keyboard.press("Enter");
+	let history = row(page, "A").getByRole("list", { name: "Your reviews", exact: true });
+	await expect(history).toBeVisible();
+
+	// To the one review, then past it
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+
+	await expect(history).toBeHidden();
+});
+
+test("On a phone, where the list covers its count, it names its PR and closes with ✕", async ({
+	page,
+	github,
+}) => {
+	detail(github, { A: iterated([{}]) });
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto("/?repo=foo/bar");
+	await page.getByRole("button", { name: "1 iteration. Show your reviews" }).click();
+	let history = page.getByRole("list", { name: "Your reviews of PR #65" });
+	await expect(history).toBeVisible();
+
+	await page.getByRole("button", { name: "Close" }).click();
+
+	await expect(history).toBeHidden();
 });
 
 test("A review after the user’s request still counts when the next request came through a team", async ({

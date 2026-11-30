@@ -318,3 +318,51 @@ test("“No changes” ends where the sizes of the other rows end, before the pu
 		.evaluate(diffstat => diffstat.getBoundingClientRect().right);
 	expect(text).toBeCloseTo(size, 0);
 });
+
+test("A count that opens the user’s reviews ends where a count without them ends, before the chevron’s slot", async ({
+	page,
+	github,
+}) => {
+	// A was asked again after the user’s review, B was asked once
+	let asked = { requestedReviewer: { login: "DmitrySharabin" } };
+	detail(github, {
+		A: {
+			timelineItems: {
+				nodes: [
+					{ ...asked, createdAt: "2026-10-01T12:00:00Z" },
+					{ ...asked, createdAt: "2026-10-04T12:00:00Z" },
+				],
+			},
+			reviewRequests: { nodes: [asked] },
+			reviews: {
+				nodes: [
+					{
+						state: "COMMENTED",
+						url: "https://github.com/foo/bar/pull/1#review",
+						submittedAt: "2026-10-02T12:00:00Z",
+						author: { login: "DmitrySharabin" },
+						commit: null,
+					},
+				],
+			},
+		},
+		B: {
+			timelineItems: { nodes: [{ ...asked, createdAt: "2026-10-01T12:00:00Z" }] },
+			reviewRequests: { nodes: [asked] },
+		},
+	});
+	await open(page);
+
+	// Of the digits, since the button holds the chevron too
+	let [button, plain] = await Promise.all(
+		["A", "B"].map(id =>
+			row(page, id)
+				.locator(".iterations")
+				.evaluate(cell => {
+					let range = document.createRange();
+					range.selectNodeContents(cell.querySelector("button")?.firstChild ?? cell);
+					return range.getBoundingClientRect().right;
+				})),
+	);
+	expect(button).toBeCloseTo(plain, 0);
+});

@@ -21,6 +21,18 @@ export function passFocus (button, field) {
 	}
 }
 
+// Keyboard focus that leaves an open popover, e.g. by Tab past its last link, closes it, as a click outside does. A menu then applies its changes.
+// A `manual` popover, e.g. the recent values, closes by its own code. A click needs no check here: light dismiss closes the popover, and its own button toggles it
+document.addEventListener("focusin", event => {
+	if (event.target.matches(":focus-visible")) {
+		for (let popover of document.querySelectorAll(':popover-open:not([popover="manual"])')) {
+			if (!popover.contains(event.target)) {
+				popover.hidePopover();
+			}
+		}
+	}
+});
+
 /** @type {Map<HTMLFormElement, () => void>} How to close each menu without applying it */
 let dismissals = new Map();
 
@@ -48,18 +60,6 @@ export function applyOnClose (form, { changed, open, discard }) {
 		submitted = true;
 		form.hidePopover();
 		discard();
-	});
-
-	// Focus moved out from the keyboard, e.g. by Tab past the last button, closes the menu as a click outside does, which applies it.
-	// A click needs no check. Outside the menu, light dismiss closes it. On the menu’s own button, the click toggles it
-	document.addEventListener("focusin", event => {
-		if (
-			form.matches(":popover-open") &&
-			!form.contains(event.target) &&
-			event.target.matches(":focus-visible")
-		) {
-			form.hidePopover();
-		}
 	});
 
 	form.addEventListener("submit", event => {

@@ -286,6 +286,20 @@
 			<li><a></a></li>
 		</template>
 
+		<!-- The count opens the user’s reviews, one per iteration, newest first. A list styled without markers needs its role for Safari -->
+		<template id="iterations">
+			<button type="button"></button>
+			<div class="history" popover>
+				<!-- On a phone, the list covers the count that opened it, so it says which PR it is of, and has a button to close it -->
+				<header><span>Your reviews<span class="of"></span></span><button type="button" class="cancel" aria-label="Close" popovertargetaction="hide"></button></header>
+				<ol class="list" role="list"></ol>
+			</div>
+		</template>
+
+		<template id="iteration">
+			<li><a target="_blank"><span class="iteration"></span><span class="outcome" aria-hidden="true"></span><span class="state"></span><time></time></a></li>
+		</template>
+
 		<template id="reviewer">
 			<li><a target="_blank"><img alt="" width="24" height="24"></a></li>
 		</template>

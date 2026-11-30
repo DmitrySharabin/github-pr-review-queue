@@ -8,7 +8,7 @@ It runs in the browser, with no build step and no server of its own.
 - **Your review queue**: the open PRs in one repo that wait for your review. You can also open another user’s queue.
 - **Your own PRs**: the author view shows whose turn each PR is and what to do next. A button opens the GitHub page for that step. The view also shows how long each PR has waited and which approvals came before your last commit.
 - **Only what is new to you**: each PR shows the changes since your last review, so a re-review starts where you left off.
-- **Review history**: how many times you were asked to review again, when the last request came, and what the other reviewers did.
+- **Review history**: how many times you were asked to review again, when the last request came, and what the other reviewers did. Click the count to see what your review said each time, with a link to it.
 - **Labels and filters**: click a label to show only its PRs, or filter the queue with any GitHub search terms.
 - **Authors**: click an author’s name to show only their PRs, or pick whose PRs to show, by name or all the repo’s collaborators at once.
 - **Drafts**: hidden from a reviewer, who can’t review them yet, and shown to their author. One press switches.

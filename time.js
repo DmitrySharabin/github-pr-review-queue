@@ -20,6 +20,27 @@ const durations = Object.fromEntries(
 	]),
 );
 
+// To the minute, as GitHub’s own tooltips
+const tooltip = { dateStyle: "medium", timeStyle: "short" };
+
+/**
+ * Show in a `<time>` the day of a date, e.g. “Oct 6”, with its year when asked, e.g. “Oct 6, 2025”, and the time in its tooltip.
+ * For a list of dates to tell apart, where “8 mo. ago” and “10 mo. ago” would blur.
+ * @param {HTMLTimeElement} time
+ * @param {number} at - In epoch ms
+ * @param {{ year?: boolean }} [options] - Whether it shows its year
+ */
+export function showDate (time, at, { year } = {}) {
+	let date = new Date(at);
+	time.dateTime = date.toISOString();
+	time.title = date.toLocaleString("en", tooltip);
+	time.textContent = date.toLocaleDateString("en", {
+		month: "short",
+		day: "numeric",
+		year: year ? "numeric" : undefined,
+	});
+}
+
 /**
  * Show in a `<time>` how long ago a date was, e.g. “3 yr. ago”, or how long since, e.g. “35 days”, with the date itself in its tooltip.
  * @param {HTMLTimeElement} time
@@ -37,8 +58,7 @@ export function showTime (time, at, { duration } = {}) {
 
 	let date = at ? new Date(at) : undefined;
 	time.dateTime = date?.toISOString() ?? "";
-	// To the minute, as GitHub’s own tooltips
-	time.title = date?.toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }) ?? "";
+	time.title = date?.toLocaleString("en", tooltip) ?? "";
 	if (rounded) {
 		time.title += ` · ${durations.day.format(Math.round(elapsed / day))}`;
 	}

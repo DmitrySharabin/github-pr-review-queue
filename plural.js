@@ -5,6 +5,7 @@ const plurals = {
 	author: "authors",
 	conversation: "conversations",
 	draft: "drafts",
+	iteration: "iterations",
 	label: "labels",
 	person: "people",
 	PR: "PRs",

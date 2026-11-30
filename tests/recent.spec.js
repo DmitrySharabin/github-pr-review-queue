@@ -77,6 +77,20 @@ test("Clear recent repositories empties the list, also on the next visit", async
 	await expect(page.getByRole("listbox", { name: "Recent repositories" })).toBeHidden();
 });
 
+test("Shift+Tab from Clear back to the field keeps the recent repositories open", async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName === "webkit", "WebKit’s Tab skips buttons, as Safari’s does by default");
+	let field = await visit(page, "foo/bar");
+	await field.press("ArrowDown");
+
+	await field.press("Tab");
+	await page.keyboard.press("Shift+Tab");
+
+	await expect(page.getByRole("listbox", { name: "Recent repositories" })).toBeVisible();
+});
+
 test("A repo with queues of two roles shows once, and removing it forgets both", async ({
 	page,
 }) => {

@@ -9,12 +9,14 @@
  */
 import { size, sum, withLabel } from "./pull-request.js";
 import { href, viewOf } from "./view.js";
-import { showTime } from "./time.js";
+import { showDate, showTime } from "./time.js";
 import { plural } from "./plural.js";
 
 let rowTemplate = document.querySelector("#row");
 let reviewerTemplate = document.querySelector("#reviewer");
 let labelTemplate = document.querySelector("#label");
+let iterationsTemplate = document.querySelector("#iterations");
+let iterationTemplate = document.querySelector("#iteration");
 
 /** Why a count with a pattern of ignored files counts every file, keyed by a diff’s `unsplit` */
 const unsplitTitles = {
@@ -46,6 +48,14 @@ const reviewerPhrases = {
 	approved: "approved",
 	"changes-requested": "requested changes",
 	commented: "commented",
+};
+
+/** What the user said in each iteration, keyed by its `state`, as GitHub’s timeline says it */
+const iterationPhrases = {
+	approved: "Approved",
+	"changes-requested": "Changes requested",
+	commented: "Commented",
+	dismissed: "Dismissed",
 };
 
 /** What each step of an author’s PR says, keyed by its `name`. The author’s steps say what GitHub’s own buttons do, e.g. “Ready for review” */
@@ -246,7 +256,7 @@ function render ({
 	showDiff(tr.querySelector(".diff"), diff);
 	showDiff(tr.querySelector(".since-review"), diffSinceReview);
 	tr.classList.toggle("totals", Boolean(tr.querySelector(".total:not([hidden])")));
-	tr.querySelector(".iterations").textContent = iterations === null ? "—" : (iterations ?? "");
+	showIterations(tr.querySelector(".iterations"), iterations, number);
 
 	// For an author, how long the step has waited. For a reviewer, how long ago the request came
 	showTime(tr.querySelector(".requested time"), waitingSince, { duration: Boolean(step) });
@@ -362,6 +372,43 @@ function showReviewers (cell, reviewers) {
 		}),
 	);
 	cell.append(list);
+}
+
+/** The count of iterations, a button with the user’s review of each when there are any. “—” when unknown, e.g. through a team */
+function showIterations (cell, iterations, number) {
+	if (!iterations?.length) {
+		cell.textContent = iterations === null ? "—" : (iterations?.length ?? "");
+		return;
+	}
+
+	let count = iterations.length;
+	let [button, history] = iterationsTemplate.content.cloneNode(true).children;
+	button.textContent = count;
+	button.ariaLabel = `${count} ${plural("iteration", count)}. Show your reviews`;
+	let header = history.querySelector("header");
+	header.querySelector(".of").textContent = ` of PR #${number}`;
+	button.popoverTargetElement = header.querySelector("button").popoverTargetElement = history;
+	let list = history.querySelector("ol");
+	list.ariaLabelledByElements = [header.firstElementChild];
+	// Every date says its year once one does, e.g. across New Year, so “Jan 3” doesn’t sit over “Dec 20, 2026”
+	let thisYear = new Date().getFullYear();
+	let year = iterations.some(({ at }) => new Date(at).getFullYear() !== thisYear);
+	list.append(
+		...iterations
+			.map(({ state, url, at }, i) => {
+				let item = iterationTemplate.content.firstElementChild.cloneNode(true);
+				item.querySelector("a").href = url;
+				// A bare number would read as a count, e.g. “9 Changes requested”
+				item.querySelector(".iteration").append(spoken("Iteration "), i + 1);
+				item.querySelector(".outcome").classList.add(state);
+				item.querySelector(".state").textContent = iterationPhrases[state];
+				showDate(item.querySelector("time"), at, { year });
+				return item;
+			})
+			.reverse(),
+	);
+	// NOTE: A refresh that changes the row replaces it, which closes its open list
+	cell.append(button, history);
 }
 
 /** A diff’s figures, e.g. “+1,200 −30” */

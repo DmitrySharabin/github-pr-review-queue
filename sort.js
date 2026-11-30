@@ -17,7 +17,7 @@ const sortKeys = {
 		summary.step && turns[summary.step.whose] * 1e13 - (summary.waitingSince ?? 9e12),
 	diff: summary => summary.diff && size(summary.diff),
 	diffSinceReview: summary => summary.diffSinceReview && size(summary.diffSinceReview),
-	iterations: summary => summary.iterations,
+	iterations: summary => summary.iterations?.length,
 	waitingSince: summary => summary.waitingSince && -summary.waitingSince,
 };
 
