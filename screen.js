@@ -50,7 +50,7 @@ let drafts = null;
 // Bars wait for the search, which sorts what it finds
 table.addEventListener("command", event => {
 	chooseSort(event.source.value);
-	if (queue) {
+	if (queue && !waiting()) {
 		sort(queue.rows, { shows });
 	}
 });
@@ -81,6 +81,22 @@ function shows (row) {
 }
 
 /**
+ * Whether bars stand in for the rows, as none shows yet, but GitHub may still name collaborators among their authors.
+ * Until it answers, the role alone tells, e.g. on a first visit with “All collaborators” picked, so none shown isn’t none to show.
+ * After the load, e.g. with a failed answer, none shown is the card’s
+ */
+function waiting () {
+	let { rows, assignable, at } = queue;
+	return (
+		authors.includes(collaborators) &&
+		!assignable &&
+		!at &&
+		rows.length > 0 &&
+		!rows.some(shows)
+	);
+}
+
+/**
  * Show a queue’s rows, sorted, with the strip above them and the update time, or why there are none.
  * @param {Queue} [next] - The queue to show, or the one on screen again, e.g. for other authors
  * @param {{ animate?: boolean }} [options] - Whether rows move to their new places, e.g. when a load ends
@@ -104,13 +120,22 @@ export function showQueue (next = queue, { animate } = {}) {
 		row => row.summary.draft && matches(row.summary, authors, queue),
 	).length;
 	showRole(role);
+	let bars = waiting();
 	sort(rows, { animate, shows });
+	if (bars) {
+		showBars();
+	}
 	showUpdated(at);
 	showSummary(queue.view, user);
-	showCounts(queue, shownRows, authors.length > 0 || hiddenDrafts > 0);
+	if (bars) {
+		clearCounts();
+	}
+	else {
+		showCounts(queue, shownRows, authors.length > 0 || hiddenDrafts > 0);
+	}
 
-	table.parentElement.hidden = shownRows.length === 0;
-	empty.hidden = shownRows.length > 0;
+	table.parentElement.hidden = shownRows.length === 0 && !bars;
+	empty.hidden = shownRows.length > 0 || bars;
 	repoForm.hidden = true;
 	// The list counts the PRs it can show, so a hidden draft isn’t among them
 	let author = showAuthors({ ...queue, rows: ready }, authors, rows.filter(hidden));
@@ -136,7 +161,7 @@ export function showQueue (next = queue, { animate } = {}) {
 		draftsForm.hidden = true;
 	}
 	// The status names the progress bar, so it says “Loading” until there is nothing left to load
-	if (shownRows.length === 0) {
+	if (shownRows.length === 0 && !bars) {
 		showEmpty();
 	}
 	status.hidden = shownRows.length > 0;
@@ -171,10 +196,7 @@ export function showSkeleton (view, user = view.user) {
 	showDelta();
 	let { role } = view;
 	showRole(role);
-	table.tBodies[0].replaceChildren(
-		...Array.from({ length: 6 }, () =>
-			skeletonTemplate.content.firstElementChild.cloneNode(true)),
-	);
+	showBars();
 	showSummary(view, user);
 	clearCounts();
 
@@ -194,6 +216,14 @@ export function showSkeleton (view, user = view.user) {
 		author,
 		exclude: displayButton.hidden ? null : view.exclude,
 	});
+}
+
+/** Fill the table with rows of bars, which stand for PRs not shown yet. */
+function showBars () {
+	table.tBodies[0].replaceChildren(
+		...Array.from({ length: 6 }, () =>
+			skeletonTemplate.content.firstElementChild.cloneNode(true)),
+	);
 }
 
 /** Hide the queue and what goes around it, e.g. for the sign-in card or the form after a failed load. */
