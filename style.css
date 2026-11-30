@@ -1039,9 +1039,14 @@ progress {
 		display: block;
 		block-size: 1rem;
 		background-color: currentColor;
-		/* In forced colors, the button’s color, where the page background would hide it */
-		forced-color-adjust: preserve-parent-color;
 		mask: var(--icon) no-repeat center / contain;
+
+		/* Forced colors paint backgrounds as the page, which would hide an icon drawn as a mask.
+		   Not `preserve-parent-color`, which only Chromium supports */
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+		}
 	}
 
 	&:hover {
