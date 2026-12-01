@@ -55,6 +55,19 @@ function iterated (reviews) {
 	};
 }
 
+/** A conversation the first of these comments starts, each a login or `null` and when it was published, e.g. `thread(["DmitrySharabin", at], ["other-user", later])`. */
+function thread (...comments) {
+	return {
+		comments: {
+			// A deleted account, `null`, has no author
+			nodes: comments.map(([login, publishedAt]) => ({
+				author: login && { login },
+				publishedAt,
+			})),
+		},
+	};
+}
+
 /** The colors a diffstat paints, e.g. `adnnn` for one added square, one deleted and three neutral. */
 async function squares (diffstat) {
 	let png = (await diffstat.screenshot()).toString("base64");
@@ -397,6 +410,138 @@ test("Each iteration says what the user decided, whichever it was", async ({ pag
 		["Dismissed", "outcome dismissed"],
 		["Approved", "outcome approved"],
 	]);
+});
+
+test("Each iteration counts the conversations the user started in it, not their replies in others’ conversations", async ({
+	page,
+	github,
+}) => {
+	// Changes requested on Oct 1 and Oct 2, each asked again an hour later
+	detail(github, {
+		A: {
+			...iterated([{ state: "CHANGES_REQUESTED" }, { state: "CHANGES_REQUESTED" }]),
+			reviewThreads: {
+				nodes: [
+					thread(["DmitrySharabin", "2026-10-01T12:00:00Z"]),
+					thread(["DmitrySharabin", "2026-10-01T12:00:00Z"]),
+					thread(
+						["other-user", "2026-10-01T12:00:00Z"],
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+					),
+					thread(["DmitrySharabin", "2026-10-02T12:00:00Z"]),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "2 iterations. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history li .comments")).toHaveText([
+		"1 comment",
+		"2 comments",
+	]);
+});
+
+test("A reply counts only from the PR’s author before the user was asked again, so a past iteration doesn’t change later", async ({
+	page,
+	github,
+}) => {
+	// Changes requested at noon, asked again at 13:00
+	detail(github, {
+		A: {
+			author: { login: "other-user" },
+			...iterated([{ state: "CHANGES_REQUESTED" }]),
+			reviewThreads: {
+				nodes: [
+					thread(
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+						["other-user", "2026-10-01T12:30:00Z"],
+					),
+					thread(
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+						["third-user", "2026-10-01T12:30:00Z"],
+					),
+					thread(
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+						["other-user", "2026-10-01T14:00:00Z"],
+					),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "1 iteration. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history li .replied")).toHaveText(["1 reply"]);
+});
+
+test("A conversation counts in the iteration the user started it in, however late the author replies", async ({
+	page,
+	github,
+}) => {
+	// Changes requested on Oct 1 and Oct 2, each asked again an hour later. The author replies to the first only on Oct 2
+	detail(github, {
+		A: {
+			author: { login: "other-user" },
+			...iterated([{ state: "CHANGES_REQUESTED" }, { state: "CHANGES_REQUESTED" }]),
+			reviewThreads: {
+				nodes: [
+					thread(
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+						["other-user", "2026-10-02T12:00:00Z"],
+					),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "2 iterations. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history li :is(.comments, .replied)")).toHaveText([
+		"",
+		"",
+		"1 comment",
+		"0 replies",
+	]);
+});
+
+test("Comments of deleted accounts neither count nor reply", async ({ page, github }) => {
+	detail(github, {
+		A: {
+			author: { login: "other-user" },
+			...iterated([{ state: "CHANGES_REQUESTED" }]),
+			reviewThreads: {
+				nodes: [
+					thread([null, "2026-10-01T12:00:00Z"]),
+					thread(
+						["DmitrySharabin", "2026-10-01T12:00:00Z"],
+						[null, "2026-10-01T12:30:00Z"],
+					),
+				],
+			},
+		},
+	});
+	await page.goto("/?repo=foo/bar");
+
+	await page.getByRole("button", { name: "1 iteration. Show your reviews" }).click();
+
+	await expect(row(page, "A").locator(".history li :is(.comments, .replied)")).toHaveText([
+		"1 comment",
+		"0 replies",
+	]);
+});
+
+test("A reviewer’s details ask for the conversations the counts come from", async ({
+	page,
+	github,
+}) => {
+	await page.goto("/?repo=foo/bar");
+	await loaded(page);
+
+	expect(github.queries.some(query => query.includes("reviewThreads"))).toBe(true);
 });
 
 test("Iterations count from the oldest, so the newest, on top, has the number on the button", async ({

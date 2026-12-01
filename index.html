@@ -317,11 +317,20 @@
 				<!-- On a phone, the list covers the count that opened it, so it says which PR it is of, and has a button to close it -->
 				<header><span>Your reviews<span class="of"></span></span><button type="button" class="cancel" aria-label="Close" popovertargetaction="hide"></button></header>
 				<ol class="list" role="list"></ol>
+				<!-- What the badges and icons mean, once instead of in every row, the same in every history. Each row says it to a screen reader -->
+				<footer aria-hidden="true">
+					<span><span class="outcome approved"></span>Approved</span>
+					<span><span class="outcome commented"></span>Commented</span>
+					<span><span class="outcome changes-requested"></span>Changes requested</span>
+					<span><span class="outcome dismissed"></span>Dismissed</span>
+					<span class="comments">Comments</span>
+					<span class="replied">Replies</span>
+				</footer>
 			</div>
 		</template>
 
 		<template id="iteration">
-			<li><a target="_blank"><span class="iteration"></span><span class="outcome" aria-hidden="true"></span><span class="state"></span><time></time></a></li>
+			<li><a target="_blank"><span class="iteration"></span><span class="outcome" aria-hidden="true"></span><span class="state spoken"></span><time></time><span class="comments"></span><span class="replied"></span></a></li>
 		</template>
 
 		<template id="reviewer">

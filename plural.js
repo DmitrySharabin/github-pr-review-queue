@@ -3,12 +3,14 @@ const rules = new Intl.PluralRules("en");
 /** The plural of each noun the page counts, keyed by its singular */
 const plurals = {
 	author: "authors",
+	comment: "comments",
 	conversation: "conversations",
 	draft: "drafts",
 	iteration: "iterations",
 	label: "labels",
 	person: "people",
 	PR: "PRs",
+	reply: "replies",
 	"pull request": "pull requests",
 };
 

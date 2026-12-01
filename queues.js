@@ -15,7 +15,7 @@ import { fill, summaries } from "./row.js";
 
 const prefix = "review-queue:queue:";
 /** The format of the stored queues. A new one, e.g. after a step is renamed, leaves the queues stored before unread */
-const version = 5;
+const version = 6;
 const queuePrefix = `${prefix}${version}:`;
 
 // A queue of another version is never read, so it goes, e.g. on the first visit after an update

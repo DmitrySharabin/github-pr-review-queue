@@ -397,7 +397,7 @@ function showIterations (cell, iterations, number) {
 	let year = iterations.some(({ at }) => new Date(at).getFullYear() !== thisYear);
 	list.append(
 		...iterations
-			.map(({ state, url, at }, i) => {
+			.map(({ state, url, at, comments, replied }, i) => {
 				let item = iterationTemplate.content.firstElementChild.cloneNode(true);
 				item.querySelector("a").href = url;
 				// A bare number would read as a count, e.g. “9 Changes requested”
@@ -405,6 +405,17 @@ function showIterations (cell, iterations, number) {
 				item.querySelector(".outcome").classList.add(state);
 				item.querySelector(".state").textContent = iterationPhrases[state];
 				showDate(item.querySelector("time"), at, { year });
+				// Both cells stay empty with no comments, since a row of zeros says nothing
+				if (comments) {
+					item.querySelector(".comments").append(
+						comments,
+						spoken(` ${plural("comment", comments)}`),
+					);
+					item.querySelector(".replied").append(
+						replied,
+						spoken(` ${plural("reply", replied)}`),
+					);
+				}
 				return item;
 			})
 			.reverse(),

@@ -27,6 +27,8 @@
  * @property {"approved" | "changes-requested" | "commented" | "dismissed"} state
  * @property {string} url - The review on GitHub
  * @property {number} at - When it was submitted, in epoch ms
+ * @property {number} comments - Conversations the user started in it
+ * @property {number} replied - Those of them the PR’s author replied to before the next request
  *
  * @typedef {object} Label
  * @property {string} name
@@ -299,7 +301,8 @@ export function details ({ user, role, exclude, ids }) {
 			}`
 			: `reviews(author: ${JSON.stringify(user)}, states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED], last: 100) {
 				nodes { state url submittedAt author { login } commit { oid } }
-			}`;
+			}
+			reviewThreads(last: 100) { nodes { comments(first: 100) { nodes { author { login } publishedAt } } } }`;
 
 	// Only to tell ignored files apart, since they slow the query, e.g. 3.1 s instead of 1.4 s for 30 PRs.
 	// `filename`, as a comparison names it, so split() reads both
@@ -308,7 +311,8 @@ export function details ({ user, role, exclude, ids }) {
 			files(first: 100) { totalCount nodes { filename: path additions deletions } }`;
 	}
 
-	// NOTE: Gets only the last 100 commits, review requests and conversations of each PR, the last 100 reviews of a reviewer, and 20 other reviewers
+	// NOTE: Gets only the last 100 commits, review requests and conversations of each PR, the last 100 reviews of a reviewer, and 20 other reviewers.
+	// A reviewer’s oldest iterations lose their comments first
 	return `query {
 	nodes(ids: ${JSON.stringify(ids)}) {
 		... on PullRequest {
@@ -403,7 +407,9 @@ export function summarize (pr, user, role, ignore) {
 	return {
 		...summary,
 		reviewers: others,
-		...(role === "author" ? forAuthor(pr, user, others) : forReviewer(pr, user, ignore)),
+		...(role === "author"
+			? forAuthor(pr, user, others)
+			: forReviewer(pr, user, ignore, summary.author)),
 	};
 }
 
@@ -419,7 +425,7 @@ export function incomplete (summary) {
 const compareLimit = 5;
 
 /** What a reviewer sees of a PR: what is left to review, and since when it waits for them. */
-function forReviewer (pr, user, ignore) {
+function forReviewer (pr, user, ignore, author) {
 	let isUser = login => isLogin(login, user);
 	// A reviewer whom no pending request names found the PR through a team, whose requests need the read:org scope.
 	// Then the user’s requests in the timeline are older ones, answered by a review or withdrawn.
@@ -429,6 +435,10 @@ function forReviewer (pr, user, ignore) {
 		? []
 		: pr.timelineItems.nodes.filter(event => isUser(event.requestedReviewer?.login));
 	let reviews = pr.reviews.nodes;
+	// The comments of each conversation the user started, theirs first
+	let threads = pr.reviewThreads.nodes
+		.map(thread => thread.comments.nodes)
+		.filter(([first]) => isUser(first?.author?.login));
 	let waitingSince = requests.length > 0 ? Date.parse(requests.at(-1).createdAt) : null;
 	let commits = pr.commits.nodes.map(node => node.commit);
 	// A review clears the request, so a reviewer’s one after the latest request is only a reply in a thread
@@ -500,11 +510,17 @@ function forReviewer (pr, user, ignore) {
 		iterations: viaTeam
 			? null
 			: requests.flatMap((request, i) => {
-					let between = reviews.filter(
-						review =>
-							review.submittedAt < request.createdAt &&
-							review.submittedAt > (requests[i - 1]?.createdAt ?? ""),
-					);
+					let within = time =>
+						time < request.createdAt && time > (requests[i - 1]?.createdAt ?? "");
+					let between = reviews.filter(review => within(review.submittedAt));
+					let started = threads.filter(([first]) => within(first.publishedAt));
+					// Only what the author said before asking again, so a later reply doesn’t change a past iteration
+					let replied = started.filter(comments =>
+						comments.some(
+							comment =>
+								isLogin(comment.author?.login, author) &&
+								comment.publishedAt < request.createdAt,
+						));
 					let said =
 						between.findLast(review => review.state !== "COMMENTED") ?? between.at(-1);
 					return said
@@ -514,6 +530,8 @@ function forReviewer (pr, user, ignore) {
 									state: { ...states, DISMISSED: "dismissed" }[said.state],
 									url: said.url,
 									at: Date.parse(said.submittedAt),
+									comments: started.length,
+									replied: replied.length,
 								},
 							]
 						: [];

@@ -2377,8 +2377,12 @@ td:is(.diff, .since-review) small {
 	text-align: start;
 	white-space: normal;
 
-	/* Only on a phone, where the sheet covers the count that opened it */
 	@media not ((width < 30rem) or ((width < 40rem) and (height < 30rem))) {
+		/* As wide as the legend’s two lines need */
+		inline-size: fit-content;
+		max-inline-size: min(24rem, 100vw - 2rem);
+
+		/* Only on a phone, where the sheet covers the count that opened it */
 		:is(.of, .cancel) {
 			display: none;
 		}
@@ -2386,7 +2390,7 @@ td:is(.diff, .since-review) small {
 
 	ol {
 		display: grid;
-		grid-template-columns: auto auto 1fr auto;
+		grid-template-columns: auto auto 1fr auto auto;
 		align-content: start;
 		margin: 0;
 		list-style: none;
@@ -2406,11 +2410,89 @@ td:is(.diff, .since-review) small {
 		outline-offset: -2px;
 	}
 
-	/* On one line, so on a narrow phone the state wraps instead, e.g. “Changes requested” beside “Dec 12, 2026” */
 	:is(.iteration, time) {
 		color: var(--muted);
-		text-align: end;
 		white-space: nowrap;
+	}
+
+	.iteration {
+		text-align: end;
+	}
+
+	/* A count with its icon close, at the end of a shared track, so the digits line up down the list */
+	a > :is(.comments, .replied) {
+		display: inline-flex;
+		gap: 0.25em;
+		align-items: baseline;
+		justify-self: end;
+		white-space: nowrap;
+	}
+
+	/* Further from the comments than an icon from its count, so “↩ 9” reads as its own pair */
+	a > .replied {
+		margin-inline-start: 0.5em;
+	}
+
+	/* The icons of the counts and of their names in the legend, one cap tall on the baseline */
+	:is(.comments, .replied):not(:empty)::before {
+		content: "";
+		background-color: currentColor;
+		forced-color-adjust: preserve-parent-color;
+	}
+
+	/* GitHub’s comment icon, its viewBox cropped to the ink at the top and sides. Its bubble, 11 of the 14 units, spans the cap height and its tail hangs below the baseline, as a “p” does.
+	   Gray beside the count in the text’s color */
+	.comments::before {
+		block-size: calc(1cap * 14 / 11);
+		margin-block-end: calc(-1cap * 3 / 11);
+		aspect-ratio: 1;
+		color: var(--muted);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 14 14'%3E%3Cpath d='M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z'/%3E%3C/svg%3E")
+			no-repeat center / contain;
+	}
+
+	/* GitHub’s reply icon */
+	.replied {
+		color: var(--muted);
+
+		&::before {
+			block-size: 1cap;
+			aspect-ratio: 13.75 / 12.25;
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1.25 1.75 13.75 12.25'%3E%3Cpath d='M6.78 1.97a.75.75 0 0 1 0 1.06L3.81 6h6.44A4.75 4.75 0 0 1 15 10.75v2.5a.75.75 0 0 1-1.5 0v-2.5a3.25 3.25 0 0 0-3.25-3.25H3.81l2.97 2.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L1.47 7.28a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z'/%3E%3C/svg%3E")
+				no-repeat center / contain;
+		}
+	}
+
+	/* The legend in three columns of an icon and its name, so all six fit two lines and the icons line up.
+	   In from the edge as far as the rows’ text */
+	footer {
+		display: grid;
+		grid-template-columns: repeat(3, auto auto);
+		gap: 0.2rem 0.75rem;
+		justify-content: start;
+		padding-inline: 1rem;
+		font-size: 0.8em;
+		/* Not centered, as the page’s footer is */
+		text-align: start;
+
+		> span {
+			display: grid;
+			grid-column: span 2;
+			grid-template-columns: subgrid;
+			column-gap: 0.35em;
+			align-items: baseline;
+			white-space: nowrap;
+		}
+
+		.outcome {
+			--size: 0.75rem;
+		}
+
+		/* Each icon centered in its column, so a badge and a narrower icon under it share an axis */
+		> span > .outcome,
+		> span::before {
+			justify-self: center;
+		}
 	}
 }
 
@@ -2505,13 +2587,20 @@ time.rounded,
 	}
 }
 
+.reviewers a,
+.outcome {
+	--size: 0.85rem;
+}
+
 /* A badge for what someone did: on a reviewer’s avatar, or in the user’s reviews */
 .reviewers a::after,
-.outcome {
-	inline-size: 0.85rem;
+.outcome::before {
+	inline-size: var(--size);
 	aspect-ratio: 1;
 	border-radius: 50%;
 	background: var(--badge) var(--icon, none) center / 75% no-repeat;
+	/* In its own colors, as forced ones would paint the disc over and leave the white glyph on the page’s white */
+	forced-color-adjust: none;
 }
 
 :is(.reviewers li, .outcome) {
@@ -2539,12 +2628,22 @@ time.rounded,
 		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M3 3.5h10v6.5H8l-3 2.5V10H3z'/%3E%3C/svg%3E");
 	}
 
-	/* Hollow, so it reads neither as an empty spot nor as Commented. Its ✕ in `--muted`, written out, since an image can’t read it */
+	/* Hollow, so it reads neither as an empty spot nor as Commented. Its ring and ✕ in `--muted`, 4.8:1 on white, the ✕ written out, since an image can’t read it */
 	&.dismissed {
 		--badge: var(--surface);
-		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23696969' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5'/%3E%3C/svg%3E");
-		box-shadow: inset 0 0 0 1px var(--control-border);
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23696969' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5'/%3E%3C/svg%3E");
+
+		&::before {
+			box-shadow: inset 0 0 0 1.5px var(--muted);
+		}
 	}
+}
+
+/* In a line of text, so it shares the digits’ baseline: an empty inline-block sits on it by its bottom. Then centered on half the cap height */
+.outcome::before {
+	content: "";
+	display: inline-block;
+	vertical-align: calc(0.5cap - var(--size) / 2);
 }
 
 /* Avatar links: a ring on hover and focus */
