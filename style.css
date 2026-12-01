@@ -2441,10 +2441,11 @@ td:is(.diff, .since-review) small {
 	}
 
 	/* GitHub’s comment icon, its viewBox cropped to the ink at the top and sides. Its bubble, 11 of the 14 units, spans the cap height and its tail hangs below the baseline, as a “p” does.
-	   Gray beside the count in the text’s color */
+	   Gray beside the count in the text’s color.
+	   Moved down by `translate`: a flex item with no text sits its border box on the baseline, and a margin doesn’t move it */
 	.comments::before {
 		block-size: calc(1cap * 14 / 11);
-		margin-block-end: calc(-1cap * 3 / 11);
+		translate: 0 calc(1cap * 3 / 11);
 		aspect-ratio: 1;
 		color: var(--muted);
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 14 14'%3E%3Cpath d='M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z'/%3E%3C/svg%3E")
