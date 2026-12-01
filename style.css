@@ -2598,7 +2598,7 @@ time.rounded,
 	--size: round(0.75rem, 2px);
 }
 
-/* A badge for what someone did: on a reviewer’s avatar, or in the user’s reviews. The glyphs are GitHub’s Octicons, the ± with its box 0.25 higher, so its ink centers in it */
+/* A badge for what someone did: on a reviewer’s avatar, or in the user’s reviews. The glyphs are GitHub’s Octicons. The ±’s minus is 1 unit closer to its plus, so a small badge shows it clearly, and its box 0.75 higher, so its ink centers in it */
 .reviewers a::after,
 .outcome::before {
 	inline-size: var(--size);
@@ -2628,7 +2628,7 @@ time.rounded,
 
 	&.changes-requested {
 		--badge: var(--negative);
-		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -0.25 16 16' fill='white'%3E%3Cpath d='M8.75 1.75V5H12a.75.75 0 0 1 0 1.5H8.75v3.25a.75.75 0 0 1-1.5 0V6.5H4A.75.75 0 0 1 4 5h3.25V1.75a.75.75 0 0 1 1.5 0ZM4 13h8a.75.75 0 0 1 0 1.5H4A.75.75 0 0 1 4 13Z'/%3E%3C/svg%3E");
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -0.75 16 16' fill='white'%3E%3Cpath d='M8.75 1.75V5H12a.75.75 0 0 1 0 1.5H8.75v3.25a.75.75 0 0 1-1.5 0V6.5H4A.75.75 0 0 1 4 5h3.25V1.75a.75.75 0 0 1 1.5 0ZM4 12h8a.75.75 0 0 1 0 1.5H4A.75.75 0 0 1 4 12Z'/%3E%3C/svg%3E");
 	}
 
 	/* The bubble at 90% and 1 unit lower, so its body, not its tail, centers in the disc */
