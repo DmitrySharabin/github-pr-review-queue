@@ -8,6 +8,7 @@ import { href, normalizeParams, paramNames, pickNames, viewKey, viewOf } from ".
 import { showNotice } from "./status.js";
 import { onScreen, pick, showQueue } from "./screen.js";
 import { load, loading } from "./load.js";
+import { redeployed } from "./deploy.js";
 
 let table = document.querySelector("#queue");
 let status = document.querySelector("#status");
@@ -115,9 +116,17 @@ filterForm.querySelector(".cancel").addEventListener("click", event => {
 	filterForm.requestSubmit();
 });
 
-refresh.addEventListener("click", () => {
+// A refresh after a deploy reloads the page, so a tab open for days runs the new code.
+// The reload marks what changed against the stored queue, so it stops the load before that load stores a new queue.
+// A load that ends first leaves the reload to the next refresh
+// NOTE: A filter or another view loads in place, with the old code
+refresh.addEventListener("click", async () => {
 	if (!loading) {
 		load();
+		if ((await redeployed()) && loading) {
+			loading.abort();
+			location.reload();
+		}
 	}
 });
 

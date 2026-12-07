@@ -584,6 +584,88 @@ test("Refresh during a load waits for it, and doesn’t start another", async ({
 	expect(github.searches).toBe(1);
 });
 
+/** Whether the page reloads within a second, e.g. after a refresh. */
+function reloads (page) {
+	return page.waitForEvent("load", { timeout: 1000 }).then(
+		() => true,
+		() => false,
+	);
+}
+
+test("A refresh after a deploy reloads the page, so a tab open for days gets the new version", async ({
+	page,
+	github,
+}) => {
+	let version = "c48a41e";
+	await page.route("/version.txt", route => route.fulfill({ body: version }));
+	await open(page);
+
+	version = "30cdd40";
+	// The refresh’s own search never answers, so only the reload’s search can show G
+	let held = true;
+	github.search = answer => {
+		if (held) {
+			held = false;
+			return new Promise(() => {});
+		}
+		addG(answer);
+	};
+	let reloaded = reloads(page);
+	await refresh(page);
+	expect(await reloaded).toBe(true);
+	await loaded(page);
+
+	// The reload marks what the refresh would have marked
+	await expect(page.locator("#queue tbody small:has(mark:not([hidden]))")).toHaveText([
+		"#71 by ghost new",
+	]);
+});
+
+test("A refresh whose load ends before the version answers keeps the page and its marks", async ({
+	page,
+	github,
+}) => {
+	let version = Promise.resolve("c48a41e");
+	await page.route("/version.txt", async route => route.fulfill({ body: await version }));
+	await open(page);
+
+	let { promise, resolve } = Promise.withResolvers();
+	version = promise;
+	github.search = addG;
+	await refresh(page);
+	await loaded(page);
+	let reloaded = reloads(page);
+	resolve("30cdd40");
+
+	expect(await reloaded).toBe(false);
+	await expect(page.locator("#queue tbody small:has(mark:not([hidden]))")).toHaveText([
+		"#71 by ghost new",
+	]);
+});
+
+// Without a new version the page stays. Offline, a reload would show the browser’s error page in place of the queue
+for (let [answer, reply] of [
+	["the same version", route => route.fulfill({ body: "c48a41e" })],
+	["no version file", route => route.fulfill({ status: 404, body: "Not Found" })],
+	["no answer from the server", route => route.abort()],
+]) {
+	test(`A refresh that gets ${answer} loads the queue again in the same page`, async ({
+		page,
+		github,
+	}) => {
+		await page.route("/version.txt", route => route.fulfill({ body: "c48a41e" }));
+		await open(page);
+		// The route added last answers first
+		await page.route("/version.txt", reply);
+
+		let reloaded = reloads(page);
+		await refresh(page);
+
+		expect(await reloaded).toBe(false);
+		expect(github.searches).toBe(2);
+	});
+}
+
 test("A load with another filter marks nothing, as the PRs it finds aren’t new", async ({
 	page,
 	github,

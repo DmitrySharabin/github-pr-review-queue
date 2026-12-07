@@ -1,0 +1,4 @@
+# The page compares this commit with the one it loaded with, and reloads on a refresh after a deploy
+[build]
+publish = "."
+command = "echo $COMMIT_REF > version.txt"
